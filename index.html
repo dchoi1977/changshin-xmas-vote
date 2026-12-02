@@ -124,8 +124,8 @@ var API = "https://script.google.com/macros/s/AKfycbz87w2A-qAYBR8vFyiYNbPLTxbLfG
   }
   window.google = { script: { run: runner() } };
 })();
-var BOOT = { url: location.origin + location.pathname, title: '2026 창신교회 복면성탄가왕',
-  prefill: (new URLSearchParams(location.search).get('code') || '').toUpperCase().replace(/[^0-9A-Z]/g,'').slice(0,8) };
+var __q = new URLSearchParams(location.search), __base = location.origin + location.pathname.replace(/[^\/]*$/, '');
+var BOOT = { url: __base, title: '2026 창신교회 복면성탄가왕', prefill: (__q.get('code') || '').toUpperCase().replace(/[^0-9A-Z]/g,'').slice(0,8) };
 var S = { code:'', teams:[], phase:'READY', pick:'', guesses:{} };
 var $ = function(id){ return document.getElementById(id); };
 function show(id){ ['s-code','s-ballot','s-review','s-done'].forEach(function(s){ $(s).classList.toggle('hide', s!==id); }); $('dock').classList.toggle('hide', id!=='s-ballot'); window.scrollTo(0,0); }

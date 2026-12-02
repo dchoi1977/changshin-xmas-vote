@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>복면성탄가왕 관리자</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{--bg:#f5f3ee;--ink:#14212f;--mute:#6b7a8a;--line:#dcd6ca;--gold:#c99a2e;--navy:#13263b;--red:#b93838;--green:#23885a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:Pretendard,sans-serif;font-size:15px}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 18px 60px}
+h1{font-size:24px;font-weight:900}h1 span{color:var(--gold)}
+.sub{color:var(--mute);margin-top:4px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:18px}
+.card h2{font-size:17px;font-weight:800;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+.links{display:grid;gap:8px}
+.links div{display:flex;gap:10px;align-items:center}
+.links b{flex:0 0 86px;font-size:13px;color:var(--mute)}
+.links input{flex:1;font:13px monospace;padding:8px;border:1px solid var(--line);border-radius:8px;background:#faf9f6}
+button{font-family:inherit;font-weight:700;font-size:14px;padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:pointer}
+button.pri{background:var(--navy);color:#fff;border-color:var(--navy)}
+button.dan{color:var(--red);border-color:#e7b9b9}
+button.on{background:var(--gold);color:#fff;border-color:var(--gold)}
+.phases{display:flex;flex-wrap:wrap;gap:8px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stat{background:#faf9f6;border-radius:12px;padding:14px}
+.stat b{display:block;font-size:28px;font-weight:900}
+.stat span{color:var(--mute);font-size:13px}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;color:var(--mute);text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
+td{padding:4px;border-bottom:1px solid #eee8dc}
+td input{width:100%;padding:7px;border:1px solid var(--line);border-radius:7px;font-family:inherit;font-size:14px}
+td.c input{text-align:center}
+.tally td{padding:10px 6px;font-size:15px}
+.tally .bar{height:10px;border-radius:9px;background:var(--gold)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row input[type=number]{width:100px;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:15px}
+.note{color:var(--mute);font-size:13px;margin-top:8px;line-height:1.5}
+#msg{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:99px;display:none;z-index:9}
+.secret{filter:blur(6px);transition:filter .2s;cursor:pointer}.secret.show{filter:none}
+</style></head>
+<body><div class="wrap">
+<h1>🎭 복면성탄가왕 <span>관리자</span></h1>
+<p class="sub">이 페이지 주소에는 관리 키가 들어 있습니다. 총괄·무대감독·투표 담당 외에는 공유하지 마세요.</p>
+
+<div class="card"><h2>바로가기</h2><div class="links">
+  <div><b>투표(QR)</b><input id="l-vote" readonly><button onclick="cp('l-vote')">복사</button></div>
+  <div><b>메인 콘솔</b><input id="l-console" readonly><button onclick="cp('l-console')">복사</button><button onclick="open_('l-console')">열기</button></div>
+  <div><b>카드 인쇄</b><input id="l-cards" readonly><button onclick="open_('l-cards')">열기</button></div>
+  <div><b>원본 시트</b><input id="l-sheet" readonly><button onclick="open_('l-sheet')">열기</button></div>
+</div></div>
+
+<div class="card"><h2>진행 단계 <span class="note" style="margin:0">콘솔에서 1~5 키로도 바꿀 수 있습니다</span></h2>
+  <div class="phases" id="phases"></div>
+  <p class="note">대기: 투표지 미리 작성 가능 · 투표 시작: 최종 확정 접수 · 마감: 접수 잠금 · 복면 공개: 추측 보드 · 결과 발표: 성탄가왕 발표</p>
+</div>
+
+<div class="card"><h2>현황 <button onclick="load()">새로고침</button></h2>
+  <div class="stats">
+    <div class="stat"><b id="s-issued">0</b><span>발급한 투표번호</span></div>
+    <div class="stat"><b id="s-voted">0</b><span>유효표(확정)</span></div>
+    <div class="stat"><b id="s-rate">0%</b><span>참여율</span></div>
+    <div class="stat"><b id="s-phase">-</b><span>현재 단계</span></div>
+  </div>
+</div>
+
+<div class="card"><h2>팀별 득표 (검산용·비공개) <button onclick="document.getElementById('tally').classList.toggle('show')">보기/가리기</button></h2>
+  <div id="tally" class="secret"></div>
+  <p class="note">무대에는 최다 득표팀(동률이면 공동)만 발표됩니다. 담당 2인이 유효표 합계와 팀별 합계를 교차 확인하세요. 같은 번호는 최초 1건만 집계됩니다.</p>
+</div>
+
+<div class="card"><h2>경연팀 <button class="pri" onclick="saveTeams()">저장</button></h2>
+  <table><thead><tr><th style="width:56px">팀</th><th style="width:130px">코드명</th><th>곡</th><th>힌트(얼굴·사적 정보 제외)</th><th style="width:52px">부</th><th style="width:150px">정체(정답·비공개)</th><th style="width:44px">사용</th><th style="width:36px"></th></tr></thead><tbody id="teams"></tbody></table>
+  <div class="row" style="margin-top:10px"><button onclick="addTeam()">+ 팀 추가</button><span class="note" style="margin:0">정체는 콘솔 ‘복면 공개’에서 Space 키를 눌렀을 때만 표시되고, 맞힌 관객 수 계산에 쓰입니다. 여러 명이면 쉼표로 구분.</span></div>
+</div>
+
+<div class="card"><h2>투표번호 발급</h2>
+  <div class="row"><input type="number" id="n" value="300" min="1" max="1500"><button class="pri" onclick="gen()">번호 추가 발급</button><button onclick="open_('l-cards')">카드 인쇄 화면</button></div>
+  <p class="note">무작위 5자리 일회용 번호입니다(헷갈리는 0·O·1·I·L 제외). 예상 관람 인원보다 넉넉히 발급하고, 입장 시 1인 1장 나눠 주세요. 카드의 QR을 찍으면 번호가 자동 입력됩니다.</p>
+</div>
+
+<div class="card"><h2>제목</h2><div class="row"><input id="title" style="flex:1;padding:9px;border:1px solid var(--line);border-radius:8px;font-size:15px"><button onclick="saveTitle()">저장</button></div></div>
+
+<div class="card"><h2>리허설 후 초기화</h2>
+  <div class="row"><input id="rc" placeholder="초기화 라고 입력" style="padding:9px;border:1px solid var(--line);border-radius:8px"><button class="dan" onclick="reset()">투표 기록 전체 삭제</button></div>
+  <p class="note">모든 투표 기록을 지우고 사용된 번호를 다시 쓸 수 있게 되돌린 뒤 ‘대기’ 단계로 돌아갑니다. 리허설 직후에 사용하세요. 되돌릴 수 없습니다.</p>
+</div>
+</div>
+<div id="msg"></div>
+<script>
+var API = "https://script.google.com/macros/s/AKfycbz87w2A-qAYBR8vFyiYNbPLTxbLfGEx94S8Mte5qrXMW78uWoVDh_ap_8Z58UbtmTxnRA/exec";
+/* google.script.run 호환 어댑터: Google 로그인 쿠키 없이(credentials:'omit') 집계 서버를 호출 */
+(function(){
+  function call(fn, args){
+    return fetch(API, { method:'POST', body: JSON.stringify({ fn: fn, args: args }), credentials:'omit', redirect:'follow' })
+      .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+      .then(function(j){ if(j.error) throw new Error(j.error); return j.result; });
+  }
+  function runner(ok, fail){
+    return new Proxy({}, { get: function(_, k){
+      if (k==='withSuccessHandler') return function(h){ return runner(h, fail); };
+      if (k==='withFailureHandler') return function(h){ return runner(ok, h); };
+      return function(){ var a=[].slice.call(arguments); call(k, a).then(function(r){ ok && ok(r); }, function(e){ fail && fail(e); }); };
+    }});
+  }
+  window.google = { script: { run: runner() } };
+})();
+var __q = new URLSearchParams(location.search), __base = location.origin + location.pathname.replace(/[^\/]*$/, '');
+var BOOT = { url: __base, base: __base, key: __q.get('key') || '', title: '2026 창신교회 복면성탄가왕' }; var D=null;
+var $=function(id){return document.getElementById(id);};
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function msg(t){ $('msg').textContent=t; $('msg').style.display='block'; clearTimeout(msg.t); msg.t=setTimeout(function(){$('msg').style.display='none';},2200); }
+function fail(e){ msg('오류: '+(e&&e.message||e)); }
+function cp(id){ $(id).select(); document.execCommand('copy'); msg('복사했습니다'); }
+function open_(id){ window.open($(id).value,'_blank'); }
+$('l-vote').value=BOOT.url; $('l-console').value=BOOT.base+'console.html?key='+BOOT.key; $('l-cards').value=BOOT.base+'cards.html?key='+BOOT.key;
+var PH=[['READY','1 대기'],['OPEN','2 투표 시작'],['CLOSED','3 마감'],['REVEAL','4 복면 공개'],['RESULT','5 결과 발표']];
+function load(){ google.script.run.withSuccessHandler(function(d){ D=d; render(); }).withFailureHandler(fail).getAdminData(BOOT.key); }
+function render(){
+  $('l-sheet').value=D.sheetUrl; $('title').value=D.title;
+  $('phases').innerHTML=PH.map(function(p){ return '<button class="'+(D.phase===p[0]?'on':'')+'" onclick="phase(\''+p[0]+'\')">'+p[1]+'</button>'; }).join('');
+  $('s-issued').textContent=D.issued; $('s-voted').textContent=D.voted; $('s-rate').textContent=(D.issued?Math.round(D.voted/D.issued*100):0)+'%';
+  $('s-phase').textContent={READY:'대기',OPEN:'투표 중',CLOSED:'마감',REVEAL:'복면 공개',RESULT:'결과 발표'}[D.phase];
+  var max=1; D.teams.forEach(function(t){ max=Math.max(max, D.tally[t.code]||0); });
+  var sum=0; D.teams.forEach(function(t){ sum+=D.tally[t.code]||0; });
+  $('tally').innerHTML='<table class="tally">'+D.teams.filter(function(t){return t.active;}).map(function(t){ var n=D.tally[t.code]||0;
+    return '<tr><td style="width:180px"><b>'+esc(t.code)+'</b> '+esc(t.name)+'</td><td><div class="bar" style="width:'+(n/max*100)+'%"></div></td><td style="width:70px;text-align:right"><b>'+n+'</b>표</td></tr>'; }).join('')+
+    '<tr><td><b>합계</b></td><td class="note">유효표 '+D.voted+'표와 일치해야 합니다</td><td style="text-align:right"><b>'+sum+'</b>표</td></tr></table>'+
+    '<p style="margin-top:8px">현재 최다 득표: <b>'+(D.winners.map(function(w){return w.code+' '+esc(w.name);}).join(', ')||'-')+'</b></p>';
+  $('teams').innerHTML=D.teams.map(rowHtml).join('');
+}
+function rowHtml(t){ return '<tr><td class="c"><input value="'+esc(t.code)+'" maxlength="2"></td><td><input value="'+esc(t.name)+'"></td><td><input value="'+esc(t.song)+'"></td><td><input value="'+esc(t.hint)+'"></td><td class="c"><input value="'+esc(t.part)+'"></td><td><input value="'+esc(t.answer)+'"></td><td class="c"><input type="checkbox" '+(t.active?'checked':'')+'></td><td><button onclick="this.closest(\'tr\').remove()">✕</button></td></tr>'; }
+function addTeam(){ $('teams').insertAdjacentHTML('beforeend', rowHtml({code:'',name:'',song:'',hint:'',part:2,answer:'',active:true})); }
+function saveTeams(){
+  var rows=Array.prototype.map.call(document.querySelectorAll('#teams tr'), function(tr){ var i=tr.querySelectorAll('input');
+    return {code:i[0].value,name:i[1].value,song:i[2].value,hint:i[3].value,part:i[4].value,answer:i[5].value,active:i[6].checked}; });
+  google.script.run.withSuccessHandler(function(){ msg('팀 정보를 저장했습니다'); load(); }).withFailureHandler(fail).saveTeams(BOOT.key, rows);
+}
+function phase(p){ if(p==='RESULT'&&!confirm('결과를 발표할까요?'))return; google.script.run.withSuccessHandler(function(){ msg('단계 전환 완료'); load(); }).withFailureHandler(fail).setPhase(BOOT.key,p); }
+function gen(){ var n=$('n').value; google.script.run.withSuccessHandler(function(r){ msg(r.added+'개 발급 · 총 '+r.total+'개'); load(); }).withFailureHandler(fail).generateCodes(BOOT.key,n); }
+function saveTitle(){ google.script.run.withSuccessHandler(function(){ msg('저장했습니다'); }).withFailureHandler(fail).setTitle(BOOT.key,$('title').value); }
+function reset(){ if(!confirm('정말 모든 투표 기록을 삭제할까요?'))return; google.script.run.withSuccessHandler(function(){ msg('초기화 완료'); $('rc').value=''; load(); }).withFailureHandler(fail).resetVotes(BOOT.key,$('rc').value.trim()); }
+load(); setInterval(function(){ if(D && D.phase==='OPEN') load(); }, 10000);
+</script></body></html>

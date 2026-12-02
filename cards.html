@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>투표번호 카드</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Pretendard,sans-serif;background:#eee;color:#13263b}
+.bar{position:sticky;top:0;background:#13263b;color:#fff;padding:12px 18px;display:flex;gap:12px;align-items:center;z-index:2}
+.bar button{font:inherit;font-weight:700;padding:8px 14px;border-radius:8px;border:0;cursor:pointer}
+.bar label{font-size:14px}
+.sheet{width:210mm;margin:12px auto;background:#fff;padding:8mm 7mm;display:grid;grid-template-columns:repeat(3,1fr);gap:0;page-break-after:always}
+.c{height:46mm;border:1px dashed #b9b2a3;padding:3.5mm;display:flex;gap:3mm;align-items:center;position:relative;overflow:hidden}
+.c::before{content:"";position:absolute;right:-8mm;top:-8mm;width:22mm;height:22mm;border-radius:50%;background:#f7e7bd}
+.c .qr{flex:0 0 27mm;height:27mm;position:relative}.c .qr svg{width:100%;height:100%;display:block}
+.c .t{position:relative}
+.c .k{font-size:8pt;font-weight:800;color:#a07818;letter-spacing:.5px}
+.c .h{font-size:10.5pt;font-weight:900;line-height:1.25;margin-top:1mm}
+.c .code{font-size:19pt;font-weight:900;letter-spacing:2px;margin-top:2mm;font-family:Pretendard,monospace}
+.c .s{font-size:7pt;color:#5b6876;margin-top:1mm;line-height:1.35}
+@media print{body{background:#fff}.bar{display:none}.sheet{margin:0;box-shadow:none}@page{size:A4;margin:0}}
+</style></head><body>
+<div class="bar"><b>🎭 투표번호 카드</b><label><input type="checkbox" id="unused" checked> 아직 안 쓴 번호만</label><button onclick="load()">다시 불러오기</button><button onclick="print()" style="background:#f2c35b">인쇄</button><span id="info"></span></div>
+<div id="out"></div>
+<script>
+var API = "https://script.google.com/macros/s/AKfycbz87w2A-qAYBR8vFyiYNbPLTxbLfGEx94S8Mte5qrXMW78uWoVDh_ap_8Z58UbtmTxnRA/exec";
+/* google.script.run 호환 어댑터: Google 로그인 쿠키 없이(credentials:'omit') 집계 서버를 호출 */
+(function(){
+  function call(fn, args){
+    return fetch(API, { method:'POST', body: JSON.stringify({ fn: fn, args: args }), credentials:'omit', redirect:'follow' })
+      .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+      .then(function(j){ if(j.error) throw new Error(j.error); return j.result; });
+  }
+  function runner(ok, fail){
+    return new Proxy({}, { get: function(_, k){
+      if (k==='withSuccessHandler') return function(h){ return runner(h, fail); };
+      if (k==='withFailureHandler') return function(h){ return runner(ok, h); };
+      return function(){ var a=[].slice.call(arguments); call(k, a).then(function(r){ ok && ok(r); }, function(e){ fail && fail(e); }); };
+    }});
+  }
+  window.google = { script: { run: runner() } };
+})();
+var __q = new URLSearchParams(location.search), __base = location.origin + location.pathname.replace(/[^\/]*$/, '');
+var BOOT = { url: __base, base: __base, key: __q.get('key') || '', title: '2026 창신교회 복면성탄가왕' };
+function card(c){
+  var q=qrcode(0,'M'); q.addData(BOOT.url+'?code='+c); q.make();
+  return '<div class="c"><div class="qr">'+q.createSvgTag({cellSize:2,margin:0,scalable:true})+'</div><div class="t"><div class="k">2026 창신교회 복면성탄가왕</div><div class="h">관객 투표 카드</div><div class="code">'+c+'</div><div class="s">QR을 찍거나 화면 QR 접속 후<br>번호 입력 · 1인 1표 · 1회만 사용</div></div></div>';
+}
+function load(){
+  document.getElementById('info').textContent='불러오는 중…';
+  google.script.run.withSuccessHandler(function(codes){
+    var html='', per=18;
+    for(var i=0;i<codes.length;i+=per) html+='<div class="sheet">'+codes.slice(i,i+per).map(card).join('')+'</div>';
+    document.getElementById('out').innerHTML=html;
+    document.getElementById('info').textContent=codes.length+'장 · A4 '+Math.ceil(codes.length/per)+'쪽';
+  }).getCodes(BOOT.key, document.getElementById('unused').checked);
+}
+load();
+</script></body></html>
