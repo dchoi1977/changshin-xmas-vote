@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>복면성탄가왕 투표</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{--bg:#0d1b2a;--bg2:#13263b;--card:#182f48;--line:#2a4766;--gold:#f2c35b;--gold2:#ffdf8e;--red:#d64545;--green:#2fa36b;--ink:#f5f1e8;--mute:#9fb3c8}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--ink);font-family:Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;background:radial-gradient(ellipse at top,#1d3a5c 0%,var(--bg) 60%) fixed}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+main{position:relative;z-index:1;max-width:560px;margin:0 auto;padding:20px 18px 140px}
+.brand{text-align:center;padding:18px 0 10px}
+.brand .mask{font-size:44px;line-height:1}
+.brand h1{font-size:24px;font-weight:800;letter-spacing:-.5px;margin-top:8px}
+.brand h1 b{color:var(--gold)}
+.brand p{color:var(--mute);font-size:15px;margin-top:6px}
+.panel{background:var(--bg2);border:1px solid var(--line);border-radius:20px;padding:22px 18px;margin-top:18px}
+label.lbl{display:block;font-size:16px;font-weight:700;margin-bottom:10px}
+.code-in{width:100%;font-size:34px;letter-spacing:10px;text-align:center;font-weight:800;padding:16px 8px;border-radius:14px;border:2px solid var(--line);background:#0b1726;color:var(--gold2);text-transform:uppercase;outline:none}
+.code-in:focus{border-color:var(--gold)}
+.help{color:var(--mute);font-size:14px;margin-top:10px;line-height:1.5}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:17px;font-size:18px;font-weight:800;font-family:inherit;cursor:pointer;margin-top:16px}
+.btn.gold{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#2b1c00}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.err{color:#ff8f8f;font-size:15px;font-weight:600;margin-top:12px;min-height:20px;text-align:center}
+.notice{border-radius:14px;padding:12px 14px;font-size:14.5px;line-height:1.5;margin-top:14px;background:rgba(242,195,91,.1);border:1px solid rgba(242,195,91,.35);color:var(--gold2)}
+.part{font-size:13px;font-weight:800;color:var(--gold);letter-spacing:2px;margin:26px 4px 10px}
+.team{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:16px;margin-bottom:12px;transition:border-color .2s,transform .2s,box-shadow .2s}
+.team.on{border-color:var(--gold);box-shadow:0 0 0 4px rgba(242,195,91,.18);transform:scale(1.01)}
+.team .top{display:flex;align-items:center;gap:12px}
+.badge{flex:0 0 52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:22px;font-weight:900;background:#0b1726;color:var(--gold);border:2px solid var(--gold)}
+.team h3{font-size:20px;font-weight:800}
+.team .song{color:var(--mute);font-size:14.5px;margin-top:2px}
+.hint{margin-top:10px;font-size:14.5px;line-height:1.5;color:#d9e4ef;background:#0f2135;border-radius:10px;padding:9px 12px}
+.hint::before{content:"💡 힌트  ";color:var(--gold);font-weight:700}
+.guess{margin-top:10px;width:100%;font-size:17px;padding:13px 14px;border-radius:12px;border:1.5px solid var(--line);background:#0b1726;color:var(--ink);font-family:inherit;outline:none}
+.guess:focus{border-color:var(--gold)}
+.pick{margin-top:10px;width:100%;padding:13px;border-radius:12px;font-size:16.5px;font-weight:800;font-family:inherit;border:1.5px solid var(--gold);background:transparent;color:var(--gold);cursor:pointer}
+.team.on .pick{background:var(--gold);color:#2b1c00}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:5;background:rgba(9,19,31,.96);border-top:1px solid var(--line);padding:12px 18px calc(12px + env(safe-area-inset-bottom));backdrop-filter:blur(8px)}
+.dock .in{max-width:560px;margin:0 auto}
+.dock .sel{font-size:15px;color:var(--mute)}
+.dock .sel b{color:var(--gold2);font-size:17px}
+.dock .btn{margin-top:8px}
+.review .big{text-align:center;padding:10px 0 4px}
+.review .big .badge{margin:0 auto 10px;width:76px;height:76px;font-size:32px}
+.review .big h2{font-size:26px;font-weight:900}
+.review .big p{color:var(--mute);margin-top:4px}
+.glist{margin-top:16px;border-top:1px solid var(--line)}
+.glist div{display:flex;justify-content:space-between;gap:12px;padding:11px 2px;border-bottom:1px solid var(--line);font-size:16px}
+.glist span:last-child{color:var(--gold2);font-weight:700;text-align:right}
+.glist span.none{color:var(--mute);font-weight:400}
+.done{text-align:center;padding:40px 10px}
+.done .ico{font-size:72px}
+.done h2{font-size:28px;font-weight:900;margin-top:12px}
+.done p{color:var(--mute);font-size:16px;line-height:1.6;margin-top:10px}
+.hide{display:none!important}
+.spin{display:inline-block;width:18px;height:18px;border:3px solid rgba(0,0,0,.25);border-top-color:#2b1c00;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-3px}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style></head>
+<body>
+<canvas id="snow"></canvas>
+<main>
+  <div class="brand"><div class="mask">🎭</div><h1 id="title">복면<b>성탄가왕</b></h1><p>예수님의 생일 파티 · 관객 투표</p></div>
+
+  <!-- 1. 번호 인증 -->
+  <section id="s-code" class="panel">
+    <label class="lbl" for="code">입장할 때 받은 <span style="color:var(--gold)">투표번호</span>를 입력하세요</label>
+    <input id="code" class="code-in" maxlength="8" autocomplete="off" autocapitalize="characters" inputmode="text" placeholder="•••••">
+    <p class="help">번호 카드 1장으로 한 번만 투표할 수 있어요. 이름이나 전화번호는 받지 않습니다.</p>
+    <button id="go" class="btn gold">입장하기</button>
+    <div id="code-err" class="err"></div>
+  </section>
+
+  <!-- 2. 투표지 -->
+  <section id="s-ballot" class="hide">
+    <div id="phase-note" class="notice"></div>
+    <div id="teams"></div>
+  </section>
+
+  <!-- 3. 확인 -->
+  <section id="s-review" class="panel review hide">
+    <div class="big"><div class="badge" id="rv-badge"></div><h2 id="rv-name"></h2><p id="rv-song"></p></div>
+    <p class="help" style="text-align:center">오늘 가장 큰 감동을 준 팀으로 선택하셨어요</p>
+    <div class="glist" id="rv-guess"></div>
+    <div class="notice">최종 확정하면 바꿀 수 없어요. 마지막으로 한 번 더 확인해 주세요!</div>
+    <button id="confirm" class="btn gold">🎁 이대로 최종 확정</button>
+    <button id="back" class="btn ghost">다시 고칠래요</button>
+    <div id="rv-err" class="err"></div>
+  </section>
+
+  <!-- 4. 완료 -->
+  <section id="s-done" class="done hide">
+    <div class="ico">🎄</div>
+    <h2>투표 완료!</h2>
+    <p id="done-msg"></p>
+    <p>‘오늘의 성탄가왕’은 잠시 후<br>무대 화면에서 발표됩니다.</p>
+  </section>
+</main>
+
+<div id="dock" class="dock hide"><div class="in">
+  <div class="sel" id="dock-sel">아직 선택한 팀이 없어요</div>
+  <button id="toreview" class="btn gold" disabled>투표 확정하러 가기</button>
+</div></div>
+
+<script>
+var API = "https://script.google.com/macros/s/AKfycbz87w2A-qAYBR8vFyiYNbPLTxbLfGEx94S8Mte5qrXMW78uWoVDh_ap_8Z58UbtmTxnRA/exec";
+/* google.script.run 호환 어댑터: Google 로그인 쿠키 없이(credentials:'omit') 집계 서버를 호출 */
+(function(){
+  function call(fn, args){
+    return fetch(API, { method:'POST', body: JSON.stringify({ fn: fn, args: args }), credentials:'omit', redirect:'follow' })
+      .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+      .then(function(j){ if(j.error) throw new Error(j.error); return j.result; });
+  }
+  function runner(ok, fail){
+    return new Proxy({}, { get: function(_, k){
+      if (k==='withSuccessHandler') return function(h){ return runner(h, fail); };
+      if (k==='withFailureHandler') return function(h){ return runner(ok, h); };
+      return function(){ var a=[].slice.call(arguments); call(k, a).then(function(r){ ok && ok(r); }, function(e){ fail && fail(e); }); };
+    }});
+  }
+  window.google = { script: { run: runner() } };
+})();
+var BOOT = { url: location.origin + location.pathname, title: '2026 창신교회 복면성탄가왕',
+  prefill: (new URLSearchParams(location.search).get('code') || '').toUpperCase().replace(/[^0-9A-Z]/g,'').slice(0,8) };
+var S = { code:'', teams:[], phase:'READY', pick:'', guesses:{} };
+var $ = function(id){ return document.getElementById(id); };
+function show(id){ ['s-code','s-ballot','s-review','s-done'].forEach(function(s){ $(s).classList.toggle('hide', s!==id); }); $('dock').classList.toggle('hide', id!=='s-ballot'); window.scrollTo(0,0); }
+function esc(s){ return String(s||'').replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function saveDraft(){ try{ localStorage.setItem('mvote_'+S.code, JSON.stringify({pick:S.pick, guesses:S.guesses})); }catch(e){} }
+function loadDraft(){ try{ var d=JSON.parse(localStorage.getItem('mvote_'+S.code)||'null'); if(d){ S.pick=d.pick||''; S.guesses=d.guesses||{}; } }catch(e){} }
+function markDone(){ try{ localStorage.setItem('mvote_done_'+S.code,'1'); }catch(e){} }
+
+/* 번호 인증 */
+$('code').value = BOOT.prefill || '';
+$('code').addEventListener('input', function(){ this.value=this.value.toUpperCase().replace(/[^0-9A-Z]/g,''); $('code-err').textContent=''; });
+$('code').addEventListener('keydown', function(e){ if(e.key==='Enter') verify(); });
+$('go').onclick = verify;
+function verify(){
+  var c = $('code').value.trim();
+  if (c.length < 4){ $('code-err').textContent='투표번호를 정확히 입력해 주세요.'; return; }
+  $('go').disabled=true; $('go').innerHTML='<span class="spin"></span> 확인 중';
+  google.script.run.withSuccessHandler(function(r){
+    $('go').disabled=false; $('go').textContent='입장하기';
+    if(!r.ok){ $('code-err').textContent = r.reason==='used' ? '이미 투표를 마친 번호예요.' : '등록되지 않은 번호예요. 카드를 다시 확인해 주세요.'; return; }
+    S.code=r.code; S.teams=r.teams; S.phase=r.phase; loadDraft(); renderBallot(); show('s-ballot'); poll();
+  }).withFailureHandler(function(){ $('go').disabled=false; $('go').textContent='입장하기'; $('code-err').textContent='연결이 불안정해요. 잠시 후 다시 눌러 주세요.'; }).verifyCode(c);
+}
+
+/* 투표지 */
+function renderBallot(){
+  var parts = {}; S.teams.forEach(function(t){ (parts[t.part]=parts[t.part]||[]).push(t); });
+  var html='';
+  Object.keys(parts).sort().forEach(function(p){
+    html += '<div class="part">'+p+'부 경연</div>';
+    parts[p].forEach(function(t){
+      html += '<div class="team'+(S.pick===t.code?' on':'')+'" data-c="'+esc(t.code)+'">'+
+        '<div class="top"><div class="badge">'+esc(t.code)+'</div><div><h3>'+esc(t.name)+'</h3><div class="song">♪ '+esc(t.song)+'</div></div></div>'+
+        (t.hint?'<div class="hint">'+esc(t.hint)+'</div>':'')+
+        '<input class="guess" maxlength="30" placeholder="복면 속 주인공은 누구일까요? (선택)" value="'+esc(S.guesses[t.code]||'')+'">'+
+        '<button class="pick">'+(S.pick===t.code?'⭐ 지금까지 최고의 무대!':'☆ 이 팀이 최고예요')+'</button></div>';
+    });
+  });
+  $('teams').innerHTML = html;
+  Array.prototype.forEach.call(document.querySelectorAll('.team'), function(el){
+    var c = el.getAttribute('data-c');
+    el.querySelector('.guess').addEventListener('input', function(){ S.guesses[c]=this.value; saveDraft(); });
+    el.querySelector('.pick').addEventListener('click', function(){ S.pick = (S.pick===c?'':c); saveDraft(); renderBallot(); });
+  });
+  renderPhase();
+}
+function teamBy(c){ return S.teams.filter(function(t){return t.code===c;})[0]; }
+function renderPhase(){
+  var t = teamBy(S.pick);
+  $('dock-sel').innerHTML = t ? '현재 선택: <b>'+esc(t.code)+' · '+esc(t.name)+'</b>' : '아직 선택한 팀이 없어요';
+  var open = S.phase==='OPEN';
+  $('toreview').disabled = !t || !(open || S.phase==='READY');
+  $('toreview').textContent = open ? '투표 확정하러 가기' : (S.phase==='READY' ? '경연이 끝나면 확정할 수 있어요' : '투표가 마감되었어요');
+  var note = {
+    READY:'🎤 공연을 보면서 팀마다 정체를 추측하고, 지금까지 가장 잘한 팀을 골라 두세요. 언제든 바꿀 수 있어요. <b>최종 확정</b>은 모든 경연이 끝난 뒤 열립니다.',
+    OPEN:'🗳️ <b>지금 투표 확정이 열렸어요!</b> 최고의 팀을 고른 뒤 아래 버튼으로 확정해 주세요.',
+    CLOSED:'🔒 투표가 마감되었습니다. 참여해 주셔서 감사합니다.',
+    REVEAL:'🔒 투표가 마감되었습니다. 이제 복면이 벗겨집니다!',
+    RESULT:'🔒 투표가 마감되었습니다. 결과는 무대 화면에서 확인해 주세요!'
+  }[S.phase] || '';
+  $('phase-note').innerHTML = note;
+}
+var pollTimer;
+function poll(){
+  clearTimeout(pollTimer);
+  pollTimer = setTimeout(function(){
+    google.script.run.withSuccessHandler(function(st){
+      var changed = st.phase!==S.phase || JSON.stringify(st.teams)!==JSON.stringify(S.teams);
+      S.phase=st.phase;
+      if (JSON.stringify(st.teams)!==JSON.stringify(S.teams)){ S.teams=st.teams; if(!$('s-ballot').classList.contains('hide')) renderBallot(); }
+      if (changed) renderPhase();
+      poll();
+    }).withFailureHandler(poll).getPublicState();
+  }, S.phase==='READY' ? 20000 + Math.random()*15000 : 60000);
+}
+
+/* 확인 → 확정 */
+$('toreview').onclick = function(){
+  var t = teamBy(S.pick); if(!t) return;
+  if (S.phase!=='OPEN'){ var b=this; b.disabled=true; b.textContent='확인 중…';
+    google.script.run.withSuccessHandler(function(st){ S.phase=st.phase; renderPhase(); if(st.phase==='OPEN') $('toreview').onclick(); })
+      .withFailureHandler(function(){ renderPhase(); }).getPublicState(); return; }
+  $('rv-badge').textContent=t.code; $('rv-name').textContent=t.name; $('rv-song').textContent='♪ '+t.song;
+  $('rv-guess').innerHTML = S.teams.map(function(x){
+    var g=(S.guesses[x.code]||'').trim();
+    return '<div><span>'+esc(x.code)+' · '+esc(x.name)+'</span><span'+(g?'':' class="none"')+'>'+(g?esc(g):'추측 안 함')+'</span></div>';
+  }).join('');
+  $('rv-err').textContent=''; show('s-review');
+};
+$('back').onclick = function(){ show('s-ballot'); };
+$('confirm').onclick = function(){
+  var btn=this; btn.disabled=true; btn.innerHTML='<span class="spin"></span> 확정 중';
+  google.script.run.withSuccessHandler(function(r){
+    btn.disabled=false; btn.textContent='🎁 이대로 최종 확정';
+    if(r.ok){ markDone(); clearTimeout(pollTimer); $('done-msg').innerHTML='<b style="color:var(--gold2)">'+esc(r.team)+'</b>에게 소중한 한 표가 전달되었어요.'; show('s-done'); burst(); return; }
+    $('rv-err').textContent = {closed:'투표 확정 시간이 아니에요. 진행자 안내를 기다려 주세요.', used:'이미 투표를 마친 번호예요.', invalid:'등록되지 않은 번호예요.', busy:'접속이 몰려 있어요. 다시 한 번 눌러 주세요.', badpick:'팀 정보가 바뀌었어요. 다시 골라 주세요.'}[r.reason] || '다시 시도해 주세요.';
+  }).withFailureHandler(function(){ btn.disabled=false; btn.textContent='🎁 이대로 최종 확정'; $('rv-err').textContent='연결이 불안정해요. 다시 한 번 눌러 주세요.'; })
+    .submitVote(S.code, S.pick, S.guesses);
+};
+
+if (BOOT.prefill && BOOT.prefill.length>=4) verify();
+
+/* 눈 내리는 배경 & 축하 */
+var cv=$('snow'), cx=cv.getContext('2d'), flakes=[], party=[];
+function rs(){ cv.width=innerWidth; cv.height=innerHeight; } rs(); addEventListener('resize',rs);
+for(var i=0;i<45;i++) flakes.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*2+1,s:Math.random()*.6+.3,d:Math.random()*Math.PI*2});
+function burst(){ var cols=['#f2c35b','#d64545','#2fa36b','#ffffff','#ffdf8e']; for(var i=0;i<140;i++) party.push({x:innerWidth/2,y:innerHeight*.3,vx:(Math.random()-.5)*12,vy:Math.random()*-12-3,c:cols[i%5],r:Math.random()*5+3,l:120}); }
+(function loop(){ cx.clearRect(0,0,cv.width,cv.height); cx.fillStyle='rgba(255,255,255,.7)';
+  flakes.forEach(function(f){ f.y+=f.s; f.d+=.01; f.x+=Math.sin(f.d)*.3; if(f.y>cv.height){f.y=-5;f.x=Math.random()*cv.width;} cx.beginPath(); cx.arc(f.x,f.y,f.r,0,7); cx.fill(); });
+  party=party.filter(function(p){ return p.l-->0; }); party.forEach(function(p){ p.x+=p.vx; p.y+=p.vy; p.vy+=.35; cx.fillStyle=p.c; cx.fillRect(p.x,p.y,p.r,p.r*1.6); });
+  requestAnimationFrame(loop); })();
+</script>
+</body></html>
