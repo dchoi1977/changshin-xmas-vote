@@ -6,23 +6,44 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <style>
+/* 폼텍 LS-3108 (A4, 2열×7행 14칸, 칸 99.1×38.1mm, 위 여백 15.15mm, 왼쪽 여백 4.65mm, 열 간격 2.5mm) */
+:root{--dx:0mm;--dy:0mm}
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:Pretendard,sans-serif;background:#eee;color:#13263b}
-.bar{position:sticky;top:0;background:#13263b;color:#fff;padding:12px 18px;display:flex;gap:12px;align-items:center;z-index:2}
-.bar button{font:inherit;font-weight:700;padding:8px 14px;border-radius:8px;border:0;cursor:pointer}
-.bar label{font-size:14px}
-.sheet{width:210mm;margin:12px auto;background:#fff;padding:8mm 7mm;display:grid;grid-template-columns:repeat(3,1fr);gap:0;page-break-after:always}
-.c{height:46mm;border:1px dashed #b9b2a3;padding:3.5mm;display:flex;gap:3mm;align-items:center;position:relative;overflow:hidden}
-.c::before{content:"";position:absolute;right:-8mm;top:-8mm;width:22mm;height:22mm;border-radius:50%;background:#f7e7bd}
-.c .qr{flex:0 0 27mm;height:27mm;position:relative}.c .qr svg{width:100%;height:100%;display:block}
-.c .t{position:relative}
-.c .k{font-size:8pt;font-weight:800;color:#a07818;letter-spacing:.5px}
-.c .h{font-size:10.5pt;font-weight:900;line-height:1.25;margin-top:1mm}
-.c .code{font-size:19pt;font-weight:900;letter-spacing:2px;margin-top:2mm;font-family:Pretendard,monospace}
-.c .s{font-size:7pt;color:#5b6876;margin-top:1mm;line-height:1.35}
-@media print{body{background:#fff}.bar{display:none}.sheet{margin:0;box-shadow:none}@page{size:A4;margin:0}}
+body{font-family:Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#e9e6df;color:#13263b}
+.bar{position:sticky;top:0;background:#13263b;color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;z-index:2;font-size:14px}
+.bar button{font:inherit;font-weight:700;padding:7px 14px;border-radius:8px;border:0;cursor:pointer}
+.bar input[type=number]{width:58px;padding:4px 6px;border-radius:6px;border:0;font:inherit}
+.bar .tip{flex-basis:100%;font-size:12.5px;color:#c9d6e3;line-height:1.5}
+.bar .tip b{color:#f2c35b}
+.sheet{position:relative;width:210mm;height:297mm;margin:14px auto;background:#fff;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.15);page-break-after:always;break-after:page}
+.sheet:last-child{page-break-after:auto;break-after:auto}
+.c{position:absolute;width:99.1mm;height:38.1mm;padding:3.2mm 3.6mm;display:flex;gap:3.2mm;align-items:center;overflow:hidden;transform:translate(var(--dx),var(--dy))}
+.guide .c{outline:.2mm dashed #b9b2a3;outline-offset:-.1mm}
+.c.empty{visibility:hidden}
+.guide .c.empty{visibility:visible;background:repeating-linear-gradient(45deg,#f4f1ea 0 2mm,#fff 2mm 4mm)}
+.c .qr{flex:0 0 31mm;height:31mm}.c .qr svg{width:100%;height:100%;display:block}
+.c .t{flex:1;min-width:0}
+.c .k{font-size:7.5pt;font-weight:800;color:#a07818;letter-spacing:.3px;white-space:nowrap}
+.c .h{font-size:10.5pt;font-weight:900;line-height:1.2;margin-top:.6mm;white-space:nowrap}
+.c .code{font-size:22pt;font-weight:900;letter-spacing:2.2pt;margin-top:1.2mm;line-height:1;font-family:"Pretendard","Consolas",monospace}
+.c .s{font-size:6.8pt;color:#4f5c69;margin-top:1.6mm;line-height:1.35}
+@media print{
+  body{background:#fff}.bar{display:none}
+  .sheet{margin:0;box-shadow:none}
+  @page{size:A4 portrait;margin:0}
+  html,body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 </style></head><body>
-<div class="bar"><b>🎭 투표번호 카드</b><label><input type="checkbox" id="unused" checked> 아직 안 쓴 번호만</label><button onclick="load()">다시 불러오기</button><button onclick="print()" style="background:#f2c35b">인쇄</button><span id="info"></span></div>
+<div class="bar">
+  <b>🎭 투표번호 라벨 · 폼텍 LS-3108 (14칸)</b>
+  <label><input type="checkbox" id="unused" checked> 아직 안 쓴 번호만</label>
+  <label>첫 장 시작 칸 <input type="number" id="skip" min="1" max="14" value="1"></label>
+  <label>장수 <input type="number" id="limit" min="0" value="0" title="0이면 전체"> (0=전체)</label>
+  <label>위치 보정 가로 <input type="number" id="dx" step="0.5" value="0">mm 세로 <input type="number" id="dy" step="0.5" value="0">mm</label>
+  <label><input type="checkbox" id="guide"> 칸 테두리 표시(시험 인쇄용)</label>
+  <button onclick="load()">다시 불러오기</button><button onclick="print()" style="background:#f2c35b">인쇄</button><span id="info"></span>
+  <div class="tip">인쇄 대화상자에서 <b>배율 100%(실제 크기)</b>, <b>여백 없음</b>, <b>머리글·바닥글 끄기</b>로 설정하세요. 먼저 일반 A4에 ‘칸 테두리 표시’로 1장 인쇄해 라벨지에 겹쳐 보고, 어긋나면 위치 보정(+는 오른쪽·아래)을 조정하세요. 일부 쓴 라벨지는 ‘첫 장 시작 칸’(왼쪽→오른쪽, 위→아래 순서 1~14)으로 이어 붙일 수 있습니다.</div>
+</div>
 <div id="out"></div>
 <script>
 var API = "https://script.google.com/macros/s/AKfycbz87w2A-qAYBR8vFyiYNbPLTxbLfGEx94S8Mte5qrXMW78uWoVDh_ap_8Z58UbtmTxnRA/exec";
@@ -44,18 +65,35 @@ var API = "https://script.google.com/macros/s/AKfycbz87w2A-qAYBR8vFyiYNbPLTxbLfG
 })();
 var __q = new URLSearchParams(location.search), __base = location.origin + location.pathname.replace(/[^\/]*$/, '');
 var BOOT = { url: __base, base: __base, key: __q.get('key') || '', title: '2026 창신교회 복면성탄가왕' };
-function card(c){
+var COLS=2, ROWS=7, PER=14, W=99.1, H=38.1, TOP=15.15, LEFT=4.65, GAP=2.5, CODES=[];
+function card(c, i){
+  var col=i%COLS, row=Math.floor(i/COLS), pos='left:'+(LEFT+col*(W+GAP)).toFixed(2)+'mm;top:'+(TOP+row*H).toFixed(2)+'mm';
+  if(!c) return '<div class="c empty" style="'+pos+'"></div>';
   var q=qrcode(0,'M'); q.addData(BOOT.url+'?code='+c); q.make();
-  return '<div class="c"><div class="qr">'+q.createSvgTag({cellSize:2,margin:0,scalable:true})+'</div><div class="t"><div class="k">2026 창신교회 복면성탄가왕</div><div class="h">관객 투표 카드</div><div class="code">'+c+'</div><div class="s">QR을 찍거나 화면 QR 접속 후<br>번호 입력 · 1인 1표 · 1회만 사용</div></div></div>';
+  return '<div class="c" style="'+pos+'"><div class="qr">'+q.createSvgTag({cellSize:2,margin:0,scalable:true})+'</div><div class="t"><div class="k">2026 창신교회 복면성탄가왕</div><div class="h">관객 투표 번호</div><div class="code">'+c+'</div><div class="s">QR을 찍으면 번호가 자동 입력돼요<br>1인 1표 · 한 번만 사용 · 행운권 추첨 번호</div></div></div>';
+}
+function render(){
+  var skip=Math.min(Math.max((parseInt(document.getElementById('skip').value,10)||1)-1,0),13);
+  var lim=parseInt(document.getElementById('limit').value,10)||0;
+  var list=lim>0?CODES.slice(0,lim):CODES.slice();
+  var cells=new Array(skip).fill(null).concat(list), html='';
+  for(var i=0;i<cells.length;i+=PER){ var page=cells.slice(i,i+PER); while(page.length<PER) page.push(null);
+    html+='<div class="sheet">'+page.map(card).join('')+'</div>'; }
+  var out=document.getElementById('out'); out.innerHTML=html;
+  out.classList.toggle('guide', document.getElementById('guide').checked);
+  document.documentElement.style.setProperty('--dx',(parseFloat(document.getElementById('dx').value)||0)+'mm');
+  document.documentElement.style.setProperty('--dy',(parseFloat(document.getElementById('dy').value)||0)+'mm');
+  document.getElementById('info').textContent=list.length+'개 · 라벨지 '+Math.ceil(cells.length/PER)+'장';
+  try{ localStorage.setItem('ls3108',JSON.stringify({dx:document.getElementById('dx').value,dy:document.getElementById('dy').value})); }catch(e){}
 }
 function load(){
   document.getElementById('info').textContent='불러오는 중…';
-  google.script.run.withSuccessHandler(function(codes){
-    var html='', per=18;
-    for(var i=0;i<codes.length;i+=per) html+='<div class="sheet">'+codes.slice(i,i+per).map(card).join('')+'</div>';
-    document.getElementById('out').innerHTML=html;
-    document.getElementById('info').textContent=codes.length+'장 · A4 '+Math.ceil(codes.length/per)+'쪽';
-  }).getCodes(BOOT.key, document.getElementById('unused').checked);
+  google.script.run.withSuccessHandler(function(codes){ CODES=codes; render(); })
+    .withFailureHandler(function(e){ document.getElementById('info').textContent='불러오기 실패: '+e.message; })
+    .getCodes(BOOT.key, document.getElementById('unused').checked);
 }
+try{ var sv=JSON.parse(localStorage.getItem('ls3108')||'{}'); if(sv.dx!=null) document.getElementById('dx').value=sv.dx; if(sv.dy!=null) document.getElementById('dy').value=sv.dy; }catch(e){}
+['skip','limit','dx','dy','guide'].forEach(function(id){ document.getElementById(id).addEventListener('input', function(){ if(CODES.length||id) render(); }); });
+document.getElementById('unused').addEventListener('change', load);
 load();
 </script></body></html>
