@@ -37,6 +37,16 @@ td.c input{text-align:center}
 .row input[type=number]{width:100px;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:15px}
 .note{color:var(--mute);font-size:13px;margin-top:8px;line-height:1.5}
 #msg{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:99px;display:none;z-index:9}
+.gb{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.gb .t{background:#faf9f6;border-radius:12px;padding:12px}
+.gb .t h4{font-size:15px;margin-bottom:6px}
+.gb .t .ans{font-size:13px;color:var(--mute);margin-bottom:6px}
+.gb .t li{list-style:none;display:flex;gap:6px;align-items:center;font-size:14px;padding:3px 0;border-bottom:1px dashed #e4ddcf}
+.gb .t li span{flex:1}
+.gb .t li .ok{color:var(--green);font-weight:900}.gb .t li .no{color:#b9b1a2}
+.gb .t li button{font-size:12px;padding:3px 8px}
+.warn{color:var(--red);font-weight:700}
+.wl td{padding:7px 6px;font-size:15px}
 .secret{filter:blur(6px);transition:filter .2s;cursor:pointer}.secret.show{filter:none}
 </style></head>
 <body><div class="wrap">
@@ -50,18 +60,36 @@ td.c input{text-align:center}
   <div><b>원본 시트</b><input id="l-sheet" readonly><button onclick="open_('l-sheet')">열기</button></div>
 </div></div>
 
-<div class="card"><h2>진행 단계 <span class="note" style="margin:0">콘솔에서 1~5 키로도 바꿀 수 있습니다</span></h2>
+<div class="card"><h2>진행 단계 <span class="note" style="margin:0">콘솔에서 1~5 키(6: 행운권 화면)로도 바꿀 수 있습니다</span></h2>
   <div class="phases" id="phases"></div>
   <p class="note">대기: 투표지 미리 작성 가능 · 투표 시작: 최종 확정 접수 · 마감: 접수 잠금 · 복면 공개: 추측 보드 · 결과 발표: 성탄가왕 발표</p>
 </div>
 
-<div class="card"><h2>현황 <button onclick="load()">새로고침</button></h2>
+<div class="card"><h2>현황 <span><button onclick="backup()">시트에 기록 백업</button> <button onclick="load()">새로고침</button></span></h2>
   <div class="stats">
     <div class="stat"><b id="s-issued">0</b><span>발급한 투표번호</span></div>
     <div class="stat"><b id="s-voted">0</b><span>유효표(확정)</span></div>
     <div class="stat"><b id="s-rate">0%</b><span>참여율</span></div>
     <div class="stat"><b id="s-phase">-</b><span>현재 단계</span></div>
   </div>
+</div>
+
+<div class="card"><h2>🎁 행운권 추첨 <span><button onclick="toggleView()" id="vbtn">콘솔에 행운권 화면 열기</button></span></h2>
+  <div class="row">
+    <label>당첨 인원 <input type="number" id="lk-n" min="1" max="100" style="width:80px"></label>
+    <label>정체를 <input type="number" id="lk-min" min="1" max="20" style="width:64px"> 팀 이상 맞힌 투표자</label>
+    <label>수령 장소 <input id="lk-place" style="width:180px;padding:8px;border:1px solid var(--line);border-radius:8px"></label>
+    <button class="pri" onclick="saveLucky()">설정 저장</button>
+  </div>
+  <div id="lk-info" class="note" style="font-size:14px;color:var(--ink)"></div>
+  <div id="lk-list" style="margin-top:10px"></div>
+  <p class="note">콘솔에서 <b>6</b> 키로 행운권 화면을 열고 <b>Enter</b>로 추첨합니다(투표 마감 후에만 가능, 같은 추첨은 한 번만 됩니다). 당첨자가 자리에 없으면 콘솔에서 <b>+</b> 키로 1명씩 추가 추첨하세요. 당첨 번호는 콘솔과 당첨자 휴대폰(투표 완료 화면)에 표시됩니다. 경품을 드릴 때 주보 라벨 번호를 확인하고 ‘수령’에 체크하세요.</p>
+  <div class="row" style="margin-top:8px"><input id="lk-rc" placeholder="추첨취소 라고 입력" style="padding:8px;border:1px solid var(--line);border-radius:8px"><button class="dan" onclick="resetLucky()">추첨 결과 취소(리허설용)</button></div>
+</div>
+
+<div class="card"><h2>정체 판정 미리보기 <span class="note" style="margin:0">✓ 정답 처리 · ✗ 오답 처리 — 맞는 답인데 ✗이면 ‘정답 인정’</span></h2>
+  <div id="gb" class="gb"></div>
+  <p class="note">띄어쓰기·문장부호·호칭(집사님·선생님 등)은 무시하고 비교합니다. 이름 일부(예: 성 빼고 이름 2자)도 정답으로 봅니다. ‘정답 인정’을 누르면 그 표현이 해당 팀 정체 칸에 별칭으로 추가·저장됩니다. 추첨 전에 검산 2인이 함께 확인하세요.</p>
 </div>
 
 <div class="card"><h2>팀별 득표 (검산용·비공개) <button onclick="document.getElementById('tally').classList.toggle('show')">보기/가리기</button></h2>
@@ -83,7 +111,7 @@ td.c input{text-align:center}
 
 <div class="card"><h2>리허설 후 초기화</h2>
   <div class="row"><input id="rc" placeholder="초기화 라고 입력" style="padding:9px;border:1px solid var(--line);border-radius:8px"><button class="dan" onclick="reset()">투표 기록 전체 삭제</button></div>
-  <p class="note">모든 투표 기록을 지우고 사용된 번호를 다시 쓸 수 있게 되돌린 뒤 ‘대기’ 단계로 돌아갑니다. 리허설 직후에 사용하세요. 되돌릴 수 없습니다.</p>
+  <p class="note">모든 투표 기록과 행운권 추첨 결과를 지우고 사용된 번호를 다시 쓸 수 있게 되돌린 뒤 ‘대기’ 단계로 돌아갑니다. 리허설 직후에 사용하세요. 되돌릴 수 없습니다.</p>
 </div>
 </div>
 <div id="msg"></div>
@@ -106,7 +134,7 @@ var API = "https://script.google.com/macros/s/AKfycbz87w2A-qAYBR8vFyiYNbPLTxbLfG
   window.google = { script: { run: runner() } };
 })();
 var __q = new URLSearchParams(location.search), __base = location.origin + location.pathname.replace(/[^\/]*$/, '');
-var BOOT = { url: __base, base: __base, key: __q.get('key') || '', title: '2026 창신교회 복면성탄가왕' }; var D=null;
+var BOOT = { url: __base, base: __base, key: __q.get('key') || '', title: '2026 창신교회 복면성탄가왕' }; var D=null, TEAMS_DRAWN=false;
 var $=function(id){return document.getElementById(id);};
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
 function msg(t){ $('msg').textContent=t; $('msg').style.display='block'; clearTimeout(msg.t); msg.t=setTimeout(function(){$('msg').style.display='none';},2200); }
@@ -127,18 +155,53 @@ function render(){
     return '<tr><td style="width:180px"><b>'+esc(t.code)+'</b> '+esc(t.name)+'</td><td><div class="bar" style="width:'+(n/max*100)+'%"></div></td><td style="width:70px;text-align:right"><b>'+n+'</b>표</td></tr>'; }).join('')+
     '<tr><td><b>합계</b></td><td class="note">유효표 '+D.voted+'표와 일치해야 합니다</td><td style="text-align:right"><b>'+sum+'</b>표</td></tr></table>'+
     '<p style="margin-top:8px">현재 최다 득표: <b>'+(D.winners.map(function(w){return w.code+' '+esc(w.name);}).join(', ')||'-')+'</b></p>';
-  $('teams').innerHTML=D.teams.map(rowHtml).join('');
+  if (!TEAMS_DRAWN || D._fresh){ $('teams').innerHTML=D.teams.map(rowHtml).join(''); TEAMS_DRAWN=true; }
+  renderLucky(); renderGB();
 }
+function renderLucky(){
+  var c=D.luckyCfg, l=D.lucky;
+  if (document.activeElement===null || ['lk-n','lk-min','lk-place'].indexOf(document.activeElement.id)<0){ $('lk-n').value=c.n; $('lk-min').value=c.min; $('lk-place').value=c.place; }
+  $('vbtn').textContent = D.view==='LUCKY' ? '콘솔 행운권 화면 닫기' : '콘솔에 행운권 화면 열기';
+  var min = l ? l.min : c.min, elig=0, dist=[];
+  Object.keys(D.correctDist).sort(function(a,b){return b-a;}).forEach(function(k){ var n=D.correctDist[k]; dist.push(k+'팀 '+n+'명'); if(Number(k)>=min) elig+=n; });
+  var nTeams=D.teams.filter(function(t){return t.active;}).length;
+  $('lk-info').innerHTML='정답 입력된 팀 <b class="'+(D.answeredTeams<nTeams?'warn':'')+'">'+D.answeredTeams+' / '+nTeams+'</b>'+(D.answeredTeams<nTeams?' (정체 칸이 빈 팀은 정답 판정이 안 됩니다)':'')+
+    ' · 맞힌 팀 수 분포: '+(dist.join(', ')||'-')+' · <b>추첨 대상 '+elig+'명</b>';
+  if (!l){ $('lk-list').innerHTML='<p class="note">아직 추첨하지 않았습니다.</p>'; return; }
+  $('lk-list').innerHTML='<table class="wl"><tr><th>회차</th><th>투표번호</th><th>맞힌 팀 수</th><th>수령</th></tr>'+l.codes.map(function(x){
+    return '<tr><td>'+x.r+'차</td><td><b style="font:700 17px monospace;letter-spacing:2px">'+esc(x.c)+'</b></td><td>'+x.k+'팀</td><td><input type="checkbox" '+(x.cl?'checked':'')+' onchange="claim(\''+x.c+'\',this.checked)"></td></tr>'; }).join('')+'</table>'+
+    '<p class="note">총 '+l.codes.length+'명 · 수령 '+l.codes.filter(function(x){return x.cl;}).length+'명</p>';
+}
+function renderGB(){
+  $('gb').innerHTML=(D.guessBoard||[]).map(function(g){
+    return '<div class="t"><h4>'+esc(g.code)+' · '+esc(g.name)+' <span class="note">추측 '+g.totalGuess+'건 · 정답 '+(g.correct==null?'-':g.correct)+'건</span></h4><div class="ans">정체: '+(g.answerAll?esc(g.answerAll):'<span class="warn">미입력</span>')+'</div><ul>'+
+      (g.all.length? g.all.map(function(x){ return '<li><b class="'+(x.ok?'ok':'no')+'">'+(x.ok?'✓':'✗')+'</b><span>'+esc(x.text)+'</span><em>'+x.n+'</em>'+(x.ok||!g.answerAll?'':'<button data-t="'+esc(g.code)+'" data-v="'+esc(x.text)+'" onclick="accept(this)">정답 인정</button>')+'</li>'; }).join('') : '<li><span class="note">추측 없음</span></li>')+
+      (g.distinct>g.all.length?'<li><span class="note">외 '+(g.distinct-g.all.length)+'개 표현</span></li>':'')+'</ul></div>';
+  }).join('');
+}
+function accept(b){
+  var code=b.getAttribute('data-t'), v=b.getAttribute('data-v');
+  if(!confirm('“'+v+'” 을(를) '+code+'팀 정답으로 인정할까요?')) return;
+  var tr=Array.prototype.filter.call(document.querySelectorAll('#teams tr'), function(tr){ return tr.querySelector('input').value.trim().toUpperCase()===code; })[0];
+  if(!tr){ msg('팀을 찾지 못했습니다'); return; }
+  var a=tr.querySelectorAll('input')[5]; a.value = a.value.trim() ? a.value.trim()+', '+v : v;
+  saveTeams();
+}
+function saveLucky(){ google.script.run.withSuccessHandler(function(){ msg('행운권 설정을 저장했습니다'); load(); }).withFailureHandler(fail).setLuckyConfig(BOOT.key,{n:$('lk-n').value,min:$('lk-min').value,place:$('lk-place').value}); }
+function claim(c,v){ google.script.run.withSuccessHandler(function(){ msg(v?c+' 수령 확인':c+' 수령 취소'); load(); }).withFailureHandler(fail).setLuckyClaim(BOOT.key,c,v); }
+function resetLucky(){ if(!confirm('추첨 결과를 지울까요? (휴대폰 당첨 표시도 사라집니다)'))return; google.script.run.withSuccessHandler(function(){ msg('추첨 결과를 지웠습니다'); $('lk-rc').value=''; load(); }).withFailureHandler(fail).resetLucky(BOOT.key,$('lk-rc').value.trim()); }
+function toggleView(){ google.script.run.withSuccessHandler(function(){ load(); }).withFailureHandler(fail).setView(BOOT.key, D.view==='LUCKY'?'':'LUCKY'); }
+function backup(){ google.script.run.withSuccessHandler(function(r){ msg('시트에 '+r.rows+'건 백업했습니다'); }).withFailureHandler(fail).exportVotes(BOOT.key); }
 function rowHtml(t){ return '<tr><td class="c"><input value="'+esc(t.code)+'" maxlength="2"></td><td><input value="'+esc(t.name)+'"></td><td><input value="'+esc(t.song)+'"></td><td><input value="'+esc(t.hint)+'"></td><td class="c"><input value="'+esc(t.part)+'"></td><td><input value="'+esc(t.answer)+'"></td><td class="c"><input type="checkbox" '+(t.active?'checked':'')+'></td><td><button onclick="this.closest(\'tr\').remove()">✕</button></td></tr>'; }
 function addTeam(){ $('teams').insertAdjacentHTML('beforeend', rowHtml({code:'',name:'',song:'',hint:'',part:2,answer:'',active:true})); }
 function saveTeams(){
   var rows=Array.prototype.map.call(document.querySelectorAll('#teams tr'), function(tr){ var i=tr.querySelectorAll('input');
     return {code:i[0].value,name:i[1].value,song:i[2].value,hint:i[3].value,part:i[4].value,answer:i[5].value,active:i[6].checked}; });
-  google.script.run.withSuccessHandler(function(){ msg('팀 정보를 저장했습니다'); load(); }).withFailureHandler(fail).saveTeams(BOOT.key, rows);
+  google.script.run.withSuccessHandler(function(){ msg('팀 정보를 저장했습니다'); TEAMS_DRAWN=false; load(); }).withFailureHandler(fail).saveTeams(BOOT.key, rows);
 }
 function phase(p){ if(p==='RESULT'&&!confirm('결과를 발표할까요?'))return; google.script.run.withSuccessHandler(function(){ msg('단계 전환 완료'); load(); }).withFailureHandler(fail).setPhase(BOOT.key,p); }
 function gen(){ var n=$('n').value; google.script.run.withSuccessHandler(function(r){ msg(r.added+'개 발급 · 총 '+r.total+'개'); load(); }).withFailureHandler(fail).generateCodes(BOOT.key,n); }
 function saveTitle(){ google.script.run.withSuccessHandler(function(){ msg('저장했습니다'); }).withFailureHandler(fail).setTitle(BOOT.key,$('title').value); }
 function reset(){ if(!confirm('정말 모든 투표 기록을 삭제할까요?'))return; google.script.run.withSuccessHandler(function(){ msg('초기화 완료'); $('rc').value=''; load(); }).withFailureHandler(fail).resetVotes(BOOT.key,$('rc').value.trim()); }
-load(); setInterval(function(){ if(D && D.phase==='OPEN') load(); }, 10000);
+load(); setInterval(function(){ if(D && D.phase!=='READY' && !document.querySelector('.card input:focus')) load(); }, 10000);
 </script></body></html>

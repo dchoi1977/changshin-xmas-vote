@@ -73,7 +73,7 @@ header{display:flex;align-items:center;justify-content:space-between}
 .gbars .title{font-size:2.8vh;color:var(--mute);font-weight:700;margin-bottom:1vh}
 /* 결과 */
 .drum h2{font-size:10vh}
-.drum .dots span{animation:blink 1s infinite;display:inline-block}
+.drum .dots span,.lucky .dots span{animation:blink 1s infinite;display:inline-block}
 .drum .dots span:nth-child(2){animation-delay:.2s}.drum .dots span:nth-child(3){animation-delay:.4s}
 @keyframes blink{50%{opacity:.15}}
 .crown{font-size:16vh;animation:pop .9s cubic-bezier(.2,1.6,.4,1)}
@@ -84,6 +84,21 @@ header{display:flex;align-items:center;justify-content:space-between}
 .wcard h3{font-size:12vh;font-weight:900;letter-spacing:-3px;line-height:1.1}
 .wcard p{font-size:3.4vh;color:var(--ink);opacity:.85;margin-top:1vh}
 .thanks{font-size:3vh;color:var(--mute);margin-top:4vh}
+/* 행운권 */
+.lucky{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.lucky .gift{font-size:16vh;animation:bob 2.2s ease-in-out infinite}
+.lucky h2{font-size:9vh;font-weight:900;letter-spacing:-2px}
+.lucky h2 b{color:var(--gold)}
+.lucky .lsub{font-size:3.6vh;color:var(--ink);margin-top:2vh;opacity:.9}
+.lucky .lsub em{font-style:normal;color:var(--gold2);font-weight:900}
+.lucky .lhint{font-size:2.4vh;color:var(--mute);margin-top:3vh}
+.slot{margin-top:4vh;font-size:16vh;font-weight:900;letter-spacing:2vw;color:var(--gold2);font-variant-numeric:tabular-nums;text-shadow:0 0 6vh rgba(242,195,91,.5);padding:2vh 5vw;border:.5vh solid var(--gold);border-radius:4vh;background:rgba(0,0,0,.25)}
+.lgrid{display:grid;gap:2vh 1.6vw;margin-top:3.4vh;justify-content:center;max-width:94vw}
+.lgrid div{font-weight:900;letter-spacing:.08em;color:var(--gold2);background:linear-gradient(160deg,rgba(242,195,91,.2),rgba(242,195,91,.04));border:.35vh solid var(--gold);border-radius:2.4vh;padding:1.4vh 1.2vw;animation:pop .8s cubic-bezier(.2,1.6,.4,1) both;font-variant-numeric:tabular-nums}
+.lgrid div.claimed{opacity:.45}
+.lgrid div.new{box-shadow:0 0 4vh rgba(242,195,91,.6)}
+.lfoot{font-size:2.8vh;color:var(--mute);margin-top:3.4vh;line-height:1.5}
+.lfoot b{color:var(--gold2)}
 /* 운영 바 */
 #ctl{position:fixed;left:50%;bottom:1.6vh;transform:translateX(-50%);z-index:9;display:flex;gap:.6vw;padding:1vh;border-radius:99px;background:rgba(0,0,0,.65);border:1px solid var(--line);opacity:0;transition:opacity .3s}
 #ctl:hover,body.showctl #ctl{opacity:1}
@@ -135,10 +150,13 @@ header{display:flex;align-items:center;justify-content:space-between}
 
   <!-- RESULT -->
   <section class="view" id="v-result"><div class="center" id="result"></div></section>
+
+  <!-- 행운권 (VIEW=LUCKY) -->
+  <section class="view" id="v-lucky"><div class="lucky" id="lucky"></div></section>
 </div>
 
 <div id="ctl">
-  <button data-p="READY">1 대기</button><button data-p="OPEN">2 투표 시작</button><button data-p="CLOSED">3 마감</button><button data-p="REVEAL">4 복면 공개</button><button data-p="RESULT">5 결과 발표</button>
+  <button data-p="READY">1 대기</button><button data-p="OPEN">2 투표 시작</button><button data-p="CLOSED">3 마감</button><button data-p="REVEAL">4 복면 공개</button><button data-p="RESULT">5 결과 발표</button><button id="lk">6 행운권</button>
   <span class="sep"></span><button id="prev">◀ 팀</button><button id="next">팀 ▶</button><button id="all">전체</button><button id="fs">⛶ 전체화면</button>
 </div>
 <div id="toast"></div>
@@ -166,6 +184,7 @@ var BOOT = { url: __base, base: __base, key: __q.get('key') || '', title: '2026 
 var $ = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s||'').replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
 var ST = null, VOTE_LEN = 180, shownResult = false, revealAns = {}, lastFocus = null;
+var LK = { key: null, rolling: false, drawing: false, shown: '' };
 
 /* QR */
 function drawQR(cv, text){
@@ -177,13 +196,15 @@ function drawQR(cv, text){
 drawQR($('qr'), BOOT.url);
 
 /* 렌더 */
-function views(id){ ['v-vote','v-closed','v-reveal','v-result'].forEach(function(v){ $(v).classList.toggle('on', v===id); }); }
+function views(id){ ['v-vote','v-closed','v-reveal','v-result','v-lucky'].forEach(function(v){ $(v).classList.toggle('on', v===id); }); }
 function render(){
   var s=ST, p=s.phase;
   $('ttl').innerHTML = esc(s.title).replace('복면성탄가왕','<b>복면성탄가왕</b>');
   $('pill').textContent = {READY:'투표 준비',OPEN:'● 투표 진행 중',CLOSED:'투표 마감',REVEAL:'복면 공개',RESULT:'결과 발표'}[p];
   $('pill').className = 'pill'+(p==='OPEN'?' live':'');
-  Array.prototype.forEach.call(document.querySelectorAll('#ctl [data-p]'), function(b){ b.classList.toggle('on', b.getAttribute('data-p')===p); });
+  Array.prototype.forEach.call(document.querySelectorAll('#ctl [data-p]'), function(b){ b.classList.toggle('on', b.getAttribute('data-p')===p && s.view!=='LUCKY'); });
+  $('lk').classList.toggle('on', s.view==='LUCKY');
+  if (s.view==='LUCKY' && p!=='READY' && p!=='OPEN'){ $('pill').textContent='행운권 추첨'; views('v-lucky'); renderLucky(); return; }
   $('lineup').innerHTML = s.teams.map(function(t){ return '<span><b>'+esc(t.code)+'</b>'+esc(t.name)+'</span>'; }).join('');
   if (p!=='RESULT') shownResult=false;
   if (p==='READY' || p==='OPEN'){
@@ -202,7 +223,8 @@ function renderReveal(){
   var gb = ST.guessBoard||[], f = ST.focus;
   if (!f){
     $('board').style.display='grid'; $('focus').style.display='none';
-    $('board').style.gridTemplateColumns = 'repeat('+Math.min(4, Math.max(1,gb.length))+',1fr)';
+    var nc = gb.length<=4 ? Math.max(1,gb.length) : (gb.length<=8 ? Math.ceil(gb.length/2) : 4);
+    $('board').style.gridTemplateColumns = 'repeat('+nc+',1fr)';
     $('board').innerHTML = gb.map(function(g){
       return '<div class="gcard"><h4><b>'+esc(g.code)+'</b>'+esc(g.name)+'</h4>'+
         (g.top.length ? '<ol>'+g.top.slice(0,3).map(function(t){ return '<li><span>'+esc(t.text)+'</span><em>'+t.n+'표</em></li>'; }).join('')+'</ol>' : '<div class="none">아직 추측이 없어요</div>')+'</div>';
@@ -245,11 +267,79 @@ setInterval(function(){
   $('timer').innerHTML = left>0 ? '⏱ '+m+':'+('0'+s).slice(-2)+'<small>남음</small>' : '⏱ 곧 마감합니다<small>아직 확정 전이라면 서둘러 주세요!</small>';
 }, 500);
 
-/* 폴링 */
-function poll(){
-  google.script.run.withSuccessHandler(function(s){ s._recv=Date.now(); ST=s; render(); setTimeout(poll, s.phase==='OPEN'?2000:3500); })
-    .withFailureHandler(function(){ setTimeout(poll, 4000); }).getConsoleState(BOOT.key);
+/* 행운권 */
+function luckyKey(l){ return l ? l.id+':'+l.round : ''; }
+function renderLucky(){
+  if (LK.rolling) return;
+  var s=ST, l=s.lucky, k=luckyKey(l), cfg=s.luckyCfg||{n:10,min:1,place:''};
+  if (LK.key===null) LK.key=k;              // 처음 열 때 이미 추첨된 결과는 바로 표시
+  if (k && k!==LK.key){ var prev=LK.key; LK.key=k; roll(l, prev); return; }
+  var sig = k+'|'+s.eligible+'|'+(l?l.codes.map(function(x){return x.c+(x.cl?1:0);}).join(','):'');
+  if (sig===LK.shown) return; LK.shown=sig;
+  if (!l){
+    var minTxt = cfg.min>1 ? '정체를 '+cfg.min+'팀 이상 맞힌' : '정체를 맞힌';
+    $('lucky').innerHTML = '<div class="gift">🎁</div><h2>행운권 <b>추첨</b></h2>'+
+      (s.eligible>0 ? '<div class="lsub">'+minTxt+' 관객 <em>'+s.eligible+'</em>명 가운데 <em>'+Math.min(cfg.n,s.eligible)+'</em>명을 뽑습니다</div>'
+                    : '<div class="lsub">추첨 대상을 확인하고 있습니다</div>')+
+      '<div class="lhint">휴대폰의 투표 화면을 열어 두세요 · 당첨되면 휴대폰에도 알려 드려요</div>';
+    return;
+  }
+  showWinners(l, '');
 }
+function showWinners(l, newRoundOf){
+  var n=l.codes.length, cols = n<=3? n : n<=6? 3 : n<=10? 5 : n<=24? 6 : 8;
+  var rows = Math.ceil(n/cols), fsh = Math.min(11, 46/rows), fsw = (86/cols - 3)/4.4;
+  var fs = 'min('+fsh.toFixed(2)+'vh,'+fsw.toFixed(2)+'vw)';
+  $('lucky').innerHTML = '<h2 style="font-size:7vh">🎉 행운권 <b>당첨 번호</b></h2>'+
+    '<div class="lgrid" style="grid-template-columns:repeat('+cols+',auto)">'+
+    l.codes.map(function(x,i){ return '<div class="'+(x.cl?'claimed ':'')+(x.r===l.round&&l.round>1?'new':'')+'" style="font-size:'+fs+';animation-delay:'+(newRoundOf? i*0.12:0)+'s">'+esc(x.c)+'</div>'; }).join('')+'</div>'+
+    '<div class="lfoot">주보에 붙은 번호 라벨을 확인하세요 · 휴대폰에도 당첨 알림이 떠요<br>🎁 <b>'+esc((ST.luckyCfg||{}).place||'무대 앞 지원석')+'</b>에서 받아 가세요</div>';
+  LK.shown = luckyKey(l)+'|'+ST.eligible+'|'+l.codes.map(function(x){return x.c+(x.cl?1:0);}).join(',');
+}
+function roll(l, prevKey){
+  LK.rolling=true;
+  var pool=(ST.pool&&ST.pool.length)?ST.pool:l.codes.map(function(x){return x.c;});
+  var fresh=l.codes.filter(function(x){return x.r===l.round;});
+  $('lucky').innerHTML='<div class="gift" style="font-size:10vh">🎁</div><h2>행운권 <b>추첨 중</b><span class="dots"><span>.</span><span>.</span><span>.</span></span></h2><div class="slot" id="slot">-----</div>';
+  var t0=performance.now(), last=0;
+  (function spin(t){
+    if (t-last>70){ last=t; $('slot').textContent = pool[Math.floor(Math.random()*pool.length)]; }
+    if (t-t0<3600) return requestAnimationFrame(spin);
+    if (fresh.length===1){ $('slot').textContent=fresh[0].c; burst(260); setTimeout(function(){ LK.rolling=false; showWinners(l, prevKey); burst(200); }, 2200); return; }
+    LK.rolling=false; showWinners(l, prevKey||'first'); burst(400); setTimeout(function(){burst(300);},900);
+  })(t0);
+}
+function luckyDraw(mode){
+  if (!ST || ST.view!=='LUCKY' || LK.drawing || LK.rolling) return;
+  if (mode==='new' && ST.lucky){ toast('이미 추첨했습니다 · 추가 추첨은 + 키'); return; }
+  if (mode==='add' && !confirm('정답자 중 1명을 추가로 뽑을까요? (당첨자가 자리에 없을 때)')) return;
+  if (mode==='new' && !ST.eligible){ toast('추첨 대상이 없습니다 · 관리자 화면에서 정답 등록을 확인하세요'); return; }
+  if (mode==='new' && ST.answeredTeams<ST.teamCount && !confirm('정답(정체)이 입력되지 않은 팀이 있습니다 ('+ST.answeredTeams+'/'+ST.teamCount+'팀). 그래도 추첨할까요?')) return;
+  LK.drawing=true; toast('추첨 중…');
+  google.script.run.withSuccessHandler(function(r){
+    LK.drawing=false;
+    if (r.already){ toast('이미 추첨된 결과를 표시합니다'); }
+    if (r.short) toast('정답자가 부족해 '+r.added.length+'명만 뽑았습니다');
+    ST.lucky=r.lucky; LK.shown=''; renderLucky();
+  }).withFailureHandler(function(e){ LK.drawing=false; toast('추첨 실패: '+e.message); }).drawLucky(BOOT.key, mode, 1);
+}
+function toggleLucky(){
+  if (!ST) return;
+  if (ST.phase==='READY'||ST.phase==='OPEN'){ toast('투표를 마감한 뒤에 열 수 있습니다'); return; }
+  var v = ST.view==='LUCKY' ? '' : 'LUCKY';
+  toast('전환 중…'); google.script.run.withSuccessHandler(function(){ toast(v?'행운권 화면':'이전 화면'); poll(); }).withFailureHandler(function(e){ toast('실패: '+e.message); }).setView(BOOT.key, v);
+}
+
+/* 폴링 */
+var PT=null, inflight=false, pollAgain=false;
+function poll(){
+  clearTimeout(PT);
+  if (inflight){ pollAgain=true; return; }
+  inflight=true;
+  google.script.run.withSuccessHandler(function(s){ inflight=false; s._recv=Date.now(); if(LK.drawing && ST && ST.lucky && !s.lucky) s.lucky=ST.lucky; ST=s; render(); next(s.phase==='OPEN'?2000:3000); })
+    .withFailureHandler(function(){ inflight=false; next(4000); }).getConsoleState(BOOT.key);
+}
+function next(ms){ if (pollAgain){ pollAgain=false; ms=50; } clearTimeout(PT); PT=setTimeout(poll, ms); }
 poll();
 
 /* 운영 조작 */
@@ -257,20 +347,24 @@ function toast(t){ $('toast').textContent=t; $('toast').style.display='block'; c
 function go(p){
   if (p==='RESULT' && !confirm('결과를 발표할까요? (투표가 마감된 상태여야 합니다)')) return;
   if (p==='OPEN' && ST && ST.phase!=='READY' && ST.phase!=='CLOSED' && !confirm('투표 확정을 다시 열까요?')) return;
-  toast('전환 중…'); google.script.run.withSuccessHandler(function(){ toast('전환 완료'); }).withFailureHandler(function(e){ toast('실패: '+e.message); }).setPhase(BOOT.key, p);
+  toast('전환 중…'); google.script.run.withSuccessHandler(function(){ toast('전환 완료'); poll(); }).withFailureHandler(function(e){ toast('실패: '+e.message); }).setPhase(BOOT.key, p);
 }
 function focusMove(d){
   if(!ST||ST.phase!=='REVEAL') return; var codes=ST.teams.map(function(t){return t.code;});
   var i=codes.indexOf(ST.focus); var n = d===0? '' : codes[(i+d+codes.length)%codes.length] || codes[0];
   if (d===1 && i<0) n=codes[0];
-  ST.focus=n; lastFocus=null; renderReveal(); google.script.run.setFocus(BOOT.key, n);
+  ST.focus=n; lastFocus=null; renderReveal(); google.script.run.withSuccessHandler(function(){ poll(); }).setFocus(BOOT.key, n);
 }
 Array.prototype.forEach.call(document.querySelectorAll('#ctl [data-p]'), function(b){ b.onclick=function(){ go(b.getAttribute('data-p')); }; });
 $('prev').onclick=function(){focusMove(-1);}; $('next').onclick=function(){focusMove(1);}; $('all').onclick=function(){focusMove(0);};
+$('lk').onclick=toggleLucky;
 $('fs').onclick=function(){ var d=document.documentElement; (d.requestFullscreen||d.webkitRequestFullscreen).call(d); };
 document.addEventListener('keydown', function(e){
   var map={'1':'READY','2':'OPEN','3':'CLOSED','4':'REVEAL','5':'RESULT'};
   if (map[e.key]) go(map[e.key]);
+  else if (e.key==='6') toggleLucky();
+  else if (e.key==='Enter' && ST && ST.view==='LUCKY'){ e.preventDefault(); luckyDraw('new'); }
+  else if ((e.key==='+'||e.key==='=') && ST && ST.view==='LUCKY') luckyDraw('add');
   else if (e.key==='ArrowRight') focusMove(1);
   else if (e.key==='ArrowLeft') focusMove(-1);
   else if (e.key==='Escape' || e.key==='0') focusMove(0);

@@ -57,6 +57,16 @@ label.lbl{display:block;font-size:16px;font-weight:700;margin-bottom:10px}
 .done .ico{font-size:72px}
 .done h2{font-size:28px;font-weight:900;margin-top:12px}
 .done p{color:var(--mute);font-size:16px;line-height:1.6;margin-top:10px}
+.status{margin:22px auto 0;max-width:420px;background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:16px;font-size:15.5px;line-height:1.6;color:#d9e4ef}
+.status b{color:var(--gold2)}
+.again{margin-top:26px;background:transparent;border:0;color:var(--mute);font-size:14px;text-decoration:underline;font-family:inherit;cursor:pointer}
+.win{text-align:center;padding:30px 6px}
+.win .ico{font-size:84px;animation:wob 1.2s ease-in-out infinite}
+@keyframes wob{50%{transform:rotate(-8deg) scale(1.08)}}
+.win h2{font-size:34px;font-weight:900;margin-top:8px;color:var(--gold2)}
+.win .code{display:inline-block;margin-top:18px;font-size:44px;letter-spacing:10px;font-weight:900;padding:14px 22px;border-radius:18px;background:#0b1726;border:3px solid var(--gold);color:var(--gold2)}
+.win p{font-size:17px;line-height:1.6;margin-top:16px}
+.win .place{margin-top:18px;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#2b1c00;border-radius:16px;padding:14px;font-size:18px;font-weight:900}
 .hide{display:none!important}
 .spin{display:inline-block;width:18px;height:18px;border:3px solid rgba(0,0,0,.25);border-top-color:#2b1c00;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-3px}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -97,7 +107,20 @@ label.lbl{display:block;font-size:16px;font-weight:700;margin-bottom:10px}
     <div class="ico">🎄</div>
     <h2>투표 완료!</h2>
     <p id="done-msg"></p>
-    <p>‘오늘의 성탄가왕’은 잠시 후<br>무대 화면에서 발표됩니다.</p>
+    <p id="done-sub">‘오늘의 성탄가왕’은 잠시 후<br>무대 화면에서 발표됩니다.</p>
+    <div id="done-status" class="status hide"></div>
+    <p class="help" style="margin-top:18px">🎁 정체를 맞힌 분 중 추첨으로 행운권을 드려요.<br>당첨되면 이 화면에 바로 알려 드리니 창을 열어 두세요.</p>
+    <button class="again" id="again">다른 투표번호로 투표하기 (지원석 공용 기기)</button>
+  </section>
+
+  <!-- 5. 행운권 당첨 -->
+  <section id="s-win" class="win hide">
+    <div class="ico">🎁</div>
+    <h2>행운권 당첨!</h2>
+    <div class="code" id="win-code"></div>
+    <p>축하합니다! 정체를 맞힌 분들 가운데<br>행운권 추첨에 당첨되셨어요.</p>
+    <div class="place" id="win-place"></div>
+    <p class="help">주보에 붙은 번호 라벨과 이 화면을 함께 보여 주세요.</p>
   </section>
 </main>
 
@@ -128,11 +151,11 @@ var __q = new URLSearchParams(location.search), __base = location.origin + locat
 var BOOT = { url: __base, title: '2026 창신교회 복면성탄가왕', prefill: (__q.get('code') || '').toUpperCase().replace(/[^0-9A-Z]/g,'').slice(0,8) };
 var S = { code:'', teams:[], phase:'READY', pick:'', guesses:{} };
 var $ = function(id){ return document.getElementById(id); };
-function show(id){ ['s-code','s-ballot','s-review','s-done'].forEach(function(s){ $(s).classList.toggle('hide', s!==id); }); $('dock').classList.toggle('hide', id!=='s-ballot'); window.scrollTo(0,0); }
+function show(id){ ['s-code','s-ballot','s-review','s-done','s-win'].forEach(function(s){ $(s).classList.toggle('hide', s!==id); }); $('dock').classList.toggle('hide', id!=='s-ballot'); window.scrollTo(0,0); }
 function esc(s){ return String(s||'').replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
 function saveDraft(){ try{ localStorage.setItem('mvote_'+S.code, JSON.stringify({pick:S.pick, guesses:S.guesses})); }catch(e){} }
 function loadDraft(){ try{ var d=JSON.parse(localStorage.getItem('mvote_'+S.code)||'null'); if(d){ S.pick=d.pick||''; S.guesses=d.guesses||{}; } }catch(e){} }
-function markDone(){ try{ localStorage.setItem('mvote_done_'+S.code,'1'); }catch(e){} }
+function markDone(){ try{ localStorage.setItem('mvote_done_'+S.code,'1'); localStorage.removeItem('mvote_'+S.code); }catch(e){} }
 
 /* 번호 인증 */
 $('code').value = BOOT.prefill || '';
@@ -145,9 +168,11 @@ function verify(){
   $('go').disabled=true; $('go').innerHTML='<span class="spin"></span> 확인 중';
   google.script.run.withSuccessHandler(function(r){
     $('go').disabled=false; $('go').textContent='입장하기';
-    if(!r.ok){ $('code-err').textContent = r.reason==='used' ? '이미 투표를 마친 번호예요.' : '등록되지 않은 번호예요. 카드를 다시 확인해 주세요.'; return; }
-    S.code=r.code; S.teams=r.teams; S.phase=r.phase; loadDraft(); renderBallot(); show('s-ballot'); poll();
-  }).withFailureHandler(function(){ $('go').disabled=false; $('go').textContent='입장하기'; $('code-err').textContent='연결이 불안정해요. 잠시 후 다시 눌러 주세요.'; }).verifyCode(c);
+    if(!r.ok){ $('code-err').textContent = r.reason==='used' ? '이미 투표를 마친 번호예요.' : '등록되지 않은 번호예요. 라벨의 번호를 다시 확인해 주세요.'; return; }
+    S.code=r.code; S.teams=r.teams; S.phase=r.phase;
+    if (r.voted){ showDone(r.team, true); return; }
+    loadDraft(); renderBallot(); show('s-ballot'); poll();
+  }).withFailureHandler(function(){ $('go').disabled=false; $('go').textContent='입장하기'; $('code-err').textContent='연결이 불안정해요. 잠시 후 다시 눌러 주세요.'; }).verifyCode(c, 2);
 }
 
 /* 투표지 */
@@ -191,7 +216,9 @@ function renderPhase(){
 var pollTimer;
 function poll(){
   clearTimeout(pollTimer);
-  pollTimer = setTimeout(function(){
+  pollTimer = setTimeout(pollNow, S.phase==='READY' ? 25000 + Math.random()*15000 : 45000 + Math.random()*15000);
+}
+function pollNow(){
     google.script.run.withSuccessHandler(function(st){
       var changed = st.phase!==S.phase || JSON.stringify(st.teams)!==JSON.stringify(S.teams);
       S.phase=st.phase;
@@ -199,7 +226,6 @@ function poll(){
       if (changed) renderPhase();
       poll();
     }).withFailureHandler(poll).getPublicState();
-  }, S.phase==='READY' ? 20000 + Math.random()*15000 : 60000);
 }
 
 /* 확인 → 확정 */
@@ -217,13 +243,77 @@ $('toreview').onclick = function(){
 };
 $('back').onclick = function(){ show('s-ballot'); };
 $('confirm').onclick = function(){
-  var btn=this; btn.disabled=true; btn.innerHTML='<span class="spin"></span> 확정 중';
-  google.script.run.withSuccessHandler(function(r){
-    btn.disabled=false; btn.textContent='🎁 이대로 최종 확정';
-    if(r.ok){ markDone(); clearTimeout(pollTimer); $('done-msg').innerHTML='<b style="color:var(--gold2)">'+esc(r.team)+'</b>에게 소중한 한 표가 전달되었어요.'; show('s-done'); burst(); return; }
-    $('rv-err').textContent = {closed:'투표 확정 시간이 아니에요. 진행자 안내를 기다려 주세요.', used:'이미 투표를 마친 번호예요.', invalid:'등록되지 않은 번호예요.', busy:'접속이 몰려 있어요. 다시 한 번 눌러 주세요.', badpick:'팀 정보가 바뀌었어요. 다시 골라 주세요.'}[r.reason] || '다시 시도해 주세요.';
-  }).withFailureHandler(function(){ btn.disabled=false; btn.textContent='🎁 이대로 최종 확정'; $('rv-err').textContent='연결이 불안정해요. 다시 한 번 눌러 주세요.'; })
-    .submitVote(S.code, S.pick, S.guesses);
+  var btn=this; btn.disabled=true; btn.innerHTML='<span class="spin"></span> 확정 중'; $('rv-err').textContent='';
+  var tries=0;
+  function attempt(){
+    tries++;
+    google.script.run.withSuccessHandler(function(r){
+      if(r.ok){ btn.disabled=false; btn.textContent='🎁 이대로 최종 확정'; markDone(); showDone(r.team, false); burst(); return; }
+      if(r.reason==='busy' && tries<4){ setTimeout(attempt, 1200+Math.random()*1800); return; }
+      btn.disabled=false; btn.textContent='🎁 이대로 최종 확정';
+      $('rv-err').textContent = {closed:'투표 확정 시간이 아니에요. 진행자 안내를 기다려 주세요.', used:'이미 투표를 마친 번호예요.', invalid:'등록되지 않은 번호예요.', busy:'접속이 몰려 있어요. 다시 한 번 눌러 주세요.', badpick:'팀 정보가 바뀌었어요. 다시 골라 주세요.'}[r.reason] || '다시 시도해 주세요.';
+    }).withFailureHandler(function(){
+      if(tries<4){ setTimeout(attempt, 1500+Math.random()*2000); return; }
+      btn.disabled=false; btn.textContent='🎁 이대로 최종 확정'; $('rv-err').textContent='연결이 불안정해요. 다시 한 번 눌러 주세요.';
+    }).submitVote(S.code, S.pick, S.guesses);
+  }
+  attempt();
+};
+
+/* 완료 화면 · 행운권 당첨 확인 */
+var D = { key:'', statusKey:'', won:false, timer:null, last:0 };
+function showDone(team, returning){
+  clearTimeout(pollTimer);
+  $('done-msg').innerHTML = team ? (returning?'이 번호는 이미 ':'')+'<b style="color:var(--gold2)">'+esc(team)+'</b>에게 소중한 한 표가 전달되었어요.' : '이미 투표를 마친 번호예요.';
+  $('done-status').classList.add('hide');
+  show('s-done'); D.statusKey=''; D.won=false; donePoll(0);
+}
+function donePoll(delay){
+  clearTimeout(D.timer);
+  D.timer = setTimeout(function(){
+    D.last = Date.now();
+    google.script.run.withSuccessHandler(function(st){
+      S.phase = st.phase;
+      var lk = st.lucky ? st.lucky.key : '';
+      if (st.lucky && st.lucky.codes.indexOf(S.code)>=0) showWin(st.lucky.place);
+      var sk = st.phase+'|'+lk;
+      if ((st.phase==='RESULT' || lk) && sk!==D.statusKey){ D.statusKey=sk; setTimeout(fetchStatus, Math.random()*6000); }
+      donePoll(nextDelay(st));
+    }).withFailureHandler(function(){ donePoll(8000+Math.random()*6000); }).getPublicState();
+  }, delay);
+}
+function nextDelay(st){
+  if (D.won) return 60000;
+  if (st.phase==='RESULT') return 8000+Math.random()*7000;
+  if (st.phase==='REVEAL') return 15000+Math.random()*10000;
+  return 30000+Math.random()*20000;
+}
+function fetchStatus(){
+  google.script.run.withSuccessHandler(function(m){
+    if(!m || !m.ok) return;
+    if (m.win){ showWin(m.place); return; }
+    var html='';
+    if (m.correct!=null && m.answered) html += '🎭 내가 맞힌 정체: <b>'+m.correct+'팀</b> / '+m.answered+'팀<br>';
+    if (m.drawn) html += m.correct ? '🎁 이번 행운권에는 당첨되지 않았어요.<br>함께해 주셔서 감사합니다!' : '🎁 이번 행운권은 정체를 맞힌 분들께 돌아갔어요.<br>함께해 주셔서 감사합니다!';
+    else if (m.correct) html += '🎁 행운권 추첨 대상이에요! 곧 무대에서 추첨합니다.';
+    if (html){ $('done-status').innerHTML=html; $('done-status').classList.remove('hide'); }
+  }).myStatus(S.code);
+}
+function showWin(place){
+  if (D.won) return; D.won=true;
+  $('win-code').textContent=S.code;
+  $('win-place').textContent='🎁 '+(place||'무대 앞 지원석')+'에서 받아 가세요';
+  show('s-win'); burst(); setTimeout(burst,900); setTimeout(burst,1800);
+  try{ navigator.vibrate && navigator.vibrate([200,100,200,100,400]); }catch(e){}
+}
+document.addEventListener('visibilitychange', function(){
+  if (document.visibilityState!=='visible') return;
+  if (!$('s-done').classList.contains('hide') && Date.now()-D.last>5000) donePoll(0);
+  else if (!$('s-ballot').classList.contains('hide')) { clearTimeout(pollTimer); pollNow(); }
+});
+$('again').onclick = function(){
+  clearTimeout(D.timer); D.won=false; S={ code:'', teams:[], phase:'READY', pick:'', guesses:{} };
+  $('code').value=''; $('code-err').textContent=''; history.replaceState(null,'',location.pathname); show('s-code'); $('code').focus();
 };
 
 if (BOOT.prefill && BOOT.prefill.length>=4) verify();
