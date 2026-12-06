@@ -65,6 +65,7 @@ var API = "https://script.google.com/macros/s/AKfycbz87w2A-qAYBR8vFyiYNbPLTxbLfG
 })();
 var __q = new URLSearchParams(location.search), __base = location.origin + location.pathname.replace(/[^\/]*$/, '');
 var BOOT = { url: __base, base: __base, key: __q.get('key') || '', title: '2026 창신교회 복면성탄가왕' };
+if(!BOOT.key){ var __k=prompt('관리 키를 입력하세요 (총괄에게 받은 10자리 영문·숫자)'); if(__k){ BOOT.key=__k.trim().toUpperCase().replace(/[^0-9A-Z]/g,''); history.replaceState(null,'',location.pathname+'?key='+encodeURIComponent(BOOT.key)); } }
 var COLS=2, ROWS=7, PER=14, W=99.1, H=38.1, TOP=15.15, LEFT=4.65, GAP=2.5, CODES=[];
 function card(c, i){
   var col=i%COLS, row=Math.floor(i/COLS), pos='left:'+(LEFT+col*(W+GAP)).toFixed(2)+'mm;top:'+(TOP+row*H).toFixed(2)+'mm';

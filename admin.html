@@ -135,10 +135,11 @@ var API = "https://script.google.com/macros/s/AKfycbz87w2A-qAYBR8vFyiYNbPLTxbLfG
 })();
 var __q = new URLSearchParams(location.search), __base = location.origin + location.pathname.replace(/[^\/]*$/, '');
 var BOOT = { url: __base, base: __base, key: __q.get('key') || '', title: '2026 창신교회 복면성탄가왕' }; var D=null, TEAMS_DRAWN=false;
+if(!BOOT.key){ var __k=prompt('관리 키를 입력하세요 (총괄에게 받은 10자리 영문·숫자)'); if(__k){ BOOT.key=__k.trim().toUpperCase().replace(/[^0-9A-Z]/g,''); history.replaceState(null,'',location.pathname+'?key='+encodeURIComponent(BOOT.key)); } }
 var $=function(id){return document.getElementById(id);};
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
 function msg(t){ $('msg').textContent=t; $('msg').style.display='block'; clearTimeout(msg.t); msg.t=setTimeout(function(){$('msg').style.display='none';},2200); }
-function fail(e){ msg('오류: '+(e&&e.message||e)); }
+function fail(e){ var m=(e&&e.message||String(e)); if(m.indexOf('권한')>=0) m='관리 키가 없거나 틀립니다. 주소 끝이 ?key=관리키 인지 확인하세요'; msg('오류: '+m); }
 function cp(id){ $(id).select(); document.execCommand('copy'); msg('복사했습니다'); }
 function open_(id){ window.open($(id).value,'_blank'); }
 $('l-vote').value=BOOT.url; $('l-console').value=BOOT.base+'console.html?key='+BOOT.key; $('l-cards').value=BOOT.base+'cards.html?key='+BOOT.key;

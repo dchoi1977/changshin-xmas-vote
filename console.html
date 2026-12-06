@@ -278,6 +278,7 @@ var API = "https://script.google.com/macros/s/AKfycbz87w2A-qAYBR8vFyiYNbPLTxbLfG
 })();
 var __q = new URLSearchParams(location.search), __base = location.origin + location.pathname.replace(/[^\/]*$/, '');
 var BOOT = { url: __base, base: __base, key: __q.get('key') || '', title: '2026 창신교회 복면성탄가왕' };
+if(!BOOT.key){ var __k=prompt('관리 키를 입력하세요 (총괄에게 받은 10자리 영문·숫자)'); if(__k){ BOOT.key=__k.trim().toUpperCase().replace(/[^0-9A-Z]/g,''); history.replaceState(null,'',location.pathname+'?key='+encodeURIComponent(BOOT.key)); } }
 var $ = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s||'').replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
 var ST = null, VOTE_LEN = 180, revealAns = {}, lastFocus = null, SCENE = null, resultPlayed = false, busy = false;
