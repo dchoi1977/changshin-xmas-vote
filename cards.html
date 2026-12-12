@@ -4,7 +4,7 @@
 <title>투표번호 카드</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script src="lib/qrcode.js"></script>
 <style>
 /* 폼텍 LS-3108 (A4, 2열×7행 14칸, 칸 99.1×38.1mm, 위 여백 15.15mm, 왼쪽 여백 4.65mm, 열 간격 2.5mm) */
 :root{--dx:0mm;--dy:0mm}
@@ -89,7 +89,7 @@ function render(){
 }
 function load(){
   document.getElementById('info').textContent='불러오는 중…';
-  google.script.run.withSuccessHandler(function(codes){ CODES=codes; render(); })
+  google.script.run.withSuccessHandler(function(codes){ CODES=codes; try{ render(); }catch(e){ document.getElementById('info').textContent='화면 그리기 실패: '+e.message+' (새로고침해 주세요)'; } })
     .withFailureHandler(function(e){ document.getElementById('info').textContent='불러오기 실패: '+e.message; })
     .getCodes(BOOT.key, document.getElementById('unused').checked);
 }
