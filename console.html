@@ -908,7 +908,7 @@ function poll(){
   clearTimeout(PT);
   if (inflight){ pollAgain=true; return; }
   inflight=true;
-  google.script.run.withSuccessHandler(function(s){ inflight=false; s._recv=Date.now(); if(LK.drawing && ST && ST.lucky && !s.lucky) s.lucky=ST.lucky; ST=s; render(); next(s.phase==='OPEN'?2000:3000); })
+  google.script.run.withSuccessHandler(function(s){ inflight=false; if (window.EPOCH0===undefined) window.EPOCH0=s.epoch; else if (s.epoch!==window.EPOCH0){ location.reload(); return; } s._recv=Date.now(); if(LK.drawing && ST && ST.lucky && !s.lucky) s.lucky=ST.lucky; ST=s; render(); next(s.phase==='OPEN'?2000:3000); })
     .withFailureHandler(function(){ inflight=false; next(4000); }).getConsoleState(BOOT.key);
 }
 function next(ms){ if (pollAgain){ pollAgain=false; ms=50; } clearTimeout(PT); PT=setTimeout(poll, ms); }

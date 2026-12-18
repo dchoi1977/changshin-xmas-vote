@@ -196,6 +196,15 @@ var S = { code:'', teams:[], phase:'READY', pick:'', guesses:{} };
 var $ = function(id){ return document.getElementById(id); };
 function show(id){ ['s-code','s-ballot','s-review','s-done','s-win'].forEach(function(s){ $(s).classList.toggle('hide', s!==id); }); $('dock').classList.toggle('hide', id!=='s-ballot'); window.scrollTo(0,0); }
 function esc(s){ return String(s||'').replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+/* 관리자 '초기화' 후에는 이 기기에 남은 임시 기록(작성 중 투표·추측·완료 표시)을 모두 지우고 새로 시작 */
+function checkEpoch(ep){
+  if (ep==null) return false; var old=null;
+  try{ old=localStorage.getItem('mvote_epoch'); }catch(e){}
+  if (old===ep) return false;
+  try{ Object.keys(localStorage).forEach(function(k){ if(k.indexOf('mvote_')===0 && k!=='mvote_th') localStorage.removeItem(k); }); localStorage.setItem('mvote_epoch', ep); }catch(e){}
+  if (old!==null){ location.reload(); return true; }
+  return false;
+}
 function saveDraft(){ try{ localStorage.setItem('mvote_'+S.code, JSON.stringify({pick:S.pick, guesses:S.guesses})); }catch(e){} }
 function loadDraft(){ try{ var d=JSON.parse(localStorage.getItem('mvote_'+S.code)||'null'); if(d){ S.pick=d.pick||''; S.guesses=d.guesses||{}; } }catch(e){} }
 function markDone(){ try{ localStorage.setItem('mvote_done_'+S.code,'1'); localStorage.removeItem('mvote_'+S.code); }catch(e){} }
@@ -212,6 +221,7 @@ function verify(){
   google.script.run.withSuccessHandler(function(r){
     $('go').disabled=false; $('go').textContent='입장하기';
     if(!r.ok){ $('code-err').textContent = r.reason==='used' ? '이미 투표를 마친 번호예요.' : '등록되지 않은 번호예요. 라벨의 번호를 다시 확인해 주세요.'; return; }
+    if (checkEpoch(r.epoch)) return;
     S.code=r.code; S.teams=r.teams; S.phase=r.phase;
     if (r.voted){ showDone(r.team, true); return; }
     loadDraft(); renderBallot(); show('s-ballot'); pollNow();
@@ -298,6 +308,7 @@ setInterval(function(){
   el.textContent = left<=0 ? '⏰ 투표 시간이 끝났어요! 아직이면 지금 바로 확정해 주세요' : (!t.run ? '⏸ 남은 시간 '+m+':'+('0'+sec).slice(-2)+' (잠시 멈춤)' : '⏱ 투표 확정 남은 시간 '+m+':'+('0'+sec).slice(-2));
 }, 500);
 function applyPub(st){
+  if (checkEpoch(st.epoch)) return;
   if (st.timer) TMR={t:st.timer, skew:(st.now||Date.now())-Date.now()};
   var vis = JSON.stringify([st.stage,st.thumbs])!==JSON.stringify([S.stage,S.thumbs]);
   S.stage=st.stage||{}; S.thumbs=st.thumbs||{};
@@ -363,6 +374,7 @@ function donePoll(delay){
   D.timer = setTimeout(function(){
     D.last = Date.now();
     google.script.run.withSuccessHandler(function(st){
+      if (checkEpoch(st.epoch)) return;
       S.phase = st.phase;
       var lk = st.lucky ? st.lucky.key : '';
       if (st.lucky && st.lucky.codes.indexOf(S.code)>=0) showWin(st.lucky.place);
