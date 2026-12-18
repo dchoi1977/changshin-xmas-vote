@@ -13,6 +13,25 @@ body{background:radial-gradient(ellipse 90% 70% at 50% -20%,#1f4a80 0%,transpare
 /* 방송 스튜디오 바닥 그리드 */
 #grid{position:fixed;left:-50%;right:-50%;bottom:-8vh;height:48vh;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(70,198,255,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(70,198,255,.16) 1px,transparent 1px);background-size:6vh 6vh;transform:perspective(60vh) rotateX(62deg);transform-origin:50% 100%;-webkit-mask:linear-gradient(transparent,#000 60%);mask:linear-gradient(transparent,#000 60%);animation:gridmove 6s linear infinite}
 @keyframes gridmove{to{background-position:0 6vh,0 0}}
+#aurora{position:fixed;inset:-20%;z-index:0;pointer-events:none;filter:blur(9vh);opacity:.55}
+#aurora i{position:absolute;width:55vw;height:55vw;border-radius:50%;mix-blend-mode:screen}
+#aurora i:nth-child(1){background:radial-gradient(circle,#1d5fbf,transparent 60%);left:5%;top:0;animation:au1 26s ease-in-out infinite alternate}
+#aurora i:nth-child(2){background:radial-gradient(circle,#8e1a3a,transparent 60%);right:0;top:20%;animation:au2 31s ease-in-out infinite alternate}
+#aurora i:nth-child(3){background:radial-gradient(circle,#0f6b5a,transparent 60%);left:30%;bottom:-10%;animation:au3 23s ease-in-out infinite alternate}
+@keyframes au1{to{transform:translate(25vw,15vh) scale(1.2)}}@keyframes au2{to{transform:translate(-30vw,-10vh) scale(.9)}}@keyframes au3{to{transform:translate(-15vw,-20vh) scale(1.3)}}
+.cand .ph img,.nowon .ph img,.spot .ph img{animation:kb2 16s ease-in-out infinite alternate}
+@keyframes kb2{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.14) translate(-2%,-2%)}}
+.spot{display:grid;grid-template-columns:30vh 1fr;gap:2vw;align-items:center}
+.spot .ph{height:40vh;border-radius:2vh;border:.5vh solid var(--c);box-shadow:0 0 8vh color-mix(in srgb,var(--c) 55%,transparent);animation:spotIn 1s cubic-bezier(.2,.8,.2,1) both}
+@keyframes spotIn{from{opacity:0;transform:perspective(80vh) rotateY(-35deg) translateX(-4vw)}}
+.spot .tx{animation:slideR .9s .1s cubic-bezier(.2,.8,.2,1) both}
+.spot .k{display:inline-flex;align-items:center;gap:.6vw;background:var(--gold);color:#2b1c00;font-weight:900;font-size:2.2vh;padding:.6vh 1vw;border-radius:.6vh;letter-spacing:2px}
+.spot h2{font-size:7.4vh;font-weight:900;line-height:1.05;margin-top:1.4vh;word-break:keep-all}
+.spot h2 small{display:block;font-size:2.8vh;color:var(--c);filter:brightness(1.5)}
+.spot p{font-size:2.8vh;color:#d6e0ea;margin-top:1.2vh}
+.spot .steps2{margin-top:2.4vh;font-size:2.2vh;color:var(--mute);line-height:1.7}
+.spot .steps2 b{color:var(--gold2)}
+.spot .dots2{display:flex;gap:.6vw;margin-top:2vh}.spot .dots2 i{width:1.2vh;height:1.2vh;border-radius:50%;background:rgba(255,255,255,.2)}.spot .dots2 i.on{background:var(--gold);box-shadow:0 0 1.5vh var(--gold)}
 #beams{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 .beam{position:absolute;top:-30vh;width:34vw;height:150vh;transform-origin:50% 0;background:linear-gradient(180deg,rgba(255,236,180,.16),rgba(255,236,180,.04) 55%,transparent 80%);clip-path:polygon(44% 0,56% 0,100% 100%,0 100%);filter:blur(1.2vh);mix-blend-mode:screen}
 .beam.b1{left:6vw;animation:swingL 9s ease-in-out infinite}.beam.b2{right:6vw;animation:swingR 11s ease-in-out infinite}
@@ -301,6 +320,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:2vw}
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe39a"/><stop offset="1" stop-color="#e0a93a"/></linearGradient></defs></svg>
+<div id="aurora"><i></i><i></i><i></i></div>
 <div id="beams"><div class="beam b1"></div><div class="beam b2"></div><div class="beam b3"></div></div>
 <div id="grid"></div>
 <div id="dim"></div>
@@ -398,20 +418,27 @@ function ph(code, slot, extra){
   var u = img(code, slot);
   return '<div class="ph" style="--c:'+col(code)+'">'+(u?'<img src="'+u+'" alt="">':'<div class="ph0">🎭</div>')+(extra||'')+'</div>';
 }
+var DB=null;
+try{ var rq=indexedDB.open('mvote_console',1); rq.onupgradeneeded=function(){ rq.result.createObjectStore('img'); }; rq.onsuccess=function(){ DB=rq.result; }; }catch(e){}
+function idbGet(k){ return new Promise(function(res){ if(!DB) return res(null); try{ var r=DB.transaction('img').objectStore('img').get(k); r.onsuccess=function(){ res(r.result||null); }; r.onerror=function(){ res(null); }; }catch(e){ res(null); } }); }
+function idbPut(k,v){ try{ if(DB) DB.transaction('img','readwrite').objectStore('img').put(v,k); }catch(e){} }
+var IMGQ=[], IMGRUN=0;
 function syncImages(vers){
-  vers = vers||{}; var todo=[];
-  Object.keys(vers).forEach(function(c){ ['pre','post','face'].forEach(function(s){ var v=vers[c][s]; if(v && (IMGV[c]||{})[s]!==v) todo.push([c,s,v]); }); });
+  vers = vers||{};
+  Object.keys(vers).forEach(function(c){ ['pre','post','face'].forEach(function(s){ var v=vers[c][s]; if(v && (IMGV[c]||{})[s]!==v && !IMGQ.some(function(q){return q[0]===c&&q[1]===s&&q[2]===v;})) IMGQ.push([c,s,v]); }); });
   Object.keys(IMG).forEach(function(c){ ['pre','post','face'].forEach(function(s){ if(IMG[c][s] && !(vers[c]&&vers[c][s])){ URL.revokeObjectURL(IMG[c][s]); delete IMG[c][s]; if(IMGV[c]) delete IMGV[c][s]; imgChanged(); } }); });
-  if (!todo.length || imgBusy) return; imgBusy=true;
-  (function next(){
-    var t=todo.shift(); if(!t){ imgBusy=false; imgChanged(); return; }
+  while (IMGRUN<3 && IMGQ.length) loadOne(IMGQ.shift());
+}
+function setImg(t, blob){ IMG[t[0]]=IMG[t[0]]||{}; if(IMG[t[0]][t[1]]) URL.revokeObjectURL(IMG[t[0]][t[1]]); IMG[t[0]][t[1]]=URL.createObjectURL(blob); IMGV[t[0]]=IMGV[t[0]]||{}; IMGV[t[0]][t[1]]=t[2]; }
+function loadOne(t){
+  IMGRUN++; var k=t.join(':');
+  var done=function(){ IMGRUN--; if (IMGQ.length) loadOne(IMGQ.shift()); else if (!IMGRUN) imgChanged(); };
+  idbGet(k).then(function(b){
+    if (b){ setImg(t,b); return done(); }
     google.script.run.withSuccessHandler(function(r){
-      if (r && r.data){ fetch(r.data).then(function(x){return x.blob();}).then(function(b){
-        IMG[t[0]]=IMG[t[0]]||{}; if(IMG[t[0]][t[1]]) URL.revokeObjectURL(IMG[t[0]][t[1]]);
-        IMG[t[0]][t[1]]=URL.createObjectURL(b); IMGV[t[0]]=IMGV[t[0]]||{}; IMGV[t[0]][t[1]]=t[2]; next(); }, next); }
-      else next();
-    }).withFailureHandler(function(){ next(); }).getTeamImage(BOOT.key, t[0], t[1]);
-  })();
+      if (r && r.data){ fetch(r.data).then(function(x){return x.blob();}).then(function(bl){ setImg(t,bl); idbPut(k,bl); done(); }, done); } else done();
+    }).withFailureHandler(function(){ setTimeout(function(){ IMGQ.push(t); done(); }, 3000); }).getTeamImage(BOOT.key, t[0], t[1]);
+  });
 }
 function imgChanged(){ STRIPKEY=''; lastFocus=null; if(!ST||busy) return;
   if (SCENE==='READY'||SCENE==='OPEN') renderStrip(); else if (SCENE==='REVEAL') renderReveal(true); else if (SCENE==='INTRO') introShow(INTRO.i,true); else if (SCENE==='RESULT' && !RES.counting) showWinnersFinal(false); }
@@ -457,6 +484,9 @@ var SFX = {
   buzzer:function(){ if(!A())return; var t=AC.currentTime, g=AC.createBiquadFilter(); g.type='lowpass'; g.frequency.value=1400; g.connect(MASTER); [138,146,155].forEach(function(f){ tone(f,'sawtooth',t,.01,.22,1.1,g); }); },
   heart:function(){ if(!A())return; var t=AC.currentTime; tone(70,'sine',t,.005,.9,.25,null,40); tone(64,'sine',t+.22,.005,.6,.3,null,38); },
   riser:function(d){ if(!A())return; var t=AC.currentTime; nz(t,.05,'highpass',400,.7,.35,d,null,6000); tone(180,'sawtooth',t,d*.9,.05,.1,null,900); },
+  applause:function(dur, amt){ if(!A())return; dur=dur||4; amt=amt||1; var t=AC.currentTime, n=Math.round(dur*90*amt);
+    for(var i=0;i<n;i++){ var at=Math.random()*dur, k=1-at/dur, p=(.05+.12*Math.random())*Math.min(1,k*1.6)*amt; nz(t+at,.03+Math.random()*.04,'bandpass',900+Math.random()*2600,1.4,p,.002); }
+    nz(t,dur,'bandpass',1800,.5,.06*amt,.3); },
   stamp:function(){ if(!A())return; SFX.hit(); var t=AC.currentTime; nz(t,.12,'bandpass',2200,1,.6); },
   roll:function(dur){ if(!A()) return function(){};
     var t=AC.currentTime, bus=AC.createGain(); bus.gain.value=1; bus.connect(MASTER);
@@ -554,10 +584,27 @@ function update(sc){
 }
 
 /* ═══ 대기·투표 ═══ */
-var NOWKEY='', STAGEPREV=null;
+var NOWKEY='', STAGEPREV=null, SPOT={i:0,t:null,on:false,key:''};
+function spotlight(force){
+  var t=ST.teams||[]; if(!t.length) return;
+  var key=t.map(function(x){return x.code+x.name;}).join('|')+JSON.stringify(IMGV);
+  if (SPOT.on && !force && key===SPOT.key) return;
+  SPOT.on=true; SPOT.key=key; NOWKEY='spot';
+  ['vh','vs','vready'].forEach(function(id){ $(id).style.display='none'; });
+  $('vnow').style.display='block';
+  var x=t[SPOT.i%t.length];
+  $('vnow').innerHTML='<div class="spot" style="--c:'+col(x.code)+'">'+ph(x.code,'stage')+'<div class="tx"><span class="k">✨ TODAY\'S CANDIDATE</span><h2><small>기호 '+giho(x.code)+'</small>'+esc(x.name)+'</h2>'+(x.song?'<p>♪ '+esc(x.song)+'</p>':'')+
+    '<div class="steps2">📱 휴대폰 카메라로 오른쪽 <b>QR</b>을 찍고<br>🎭 복면 속 주인공을 추측하며 <b>최고의 무대</b>를 골라 두세요</div>'+
+    '<div class="dots2">'+t.map(function(_,j){ return '<i class="'+(j===SPOT.i%t.length?'on':'')+'"></i>'; }).join('')+'</div></div></div>';
+  Array.prototype.forEach.call(document.querySelectorAll('#strip .cand'), function(el,j){ el.classList.toggle('live', j===SPOT.i%t.length); });
+  clearTimeout(SPOT.t); SPOT.t=setTimeout(function(){ if(SCENE==='READY' && !onStage() && !busy){ SPOT.i++; spotlight(true); SFX.whoosh(.4); } else SPOT.on=false; }, 6500);
+}
 function onStage(){ var t=(ST.teams||[]).filter(function(x){ return stg(x.code)===1; }); return t[0]||null; }
 function renderNow(sc){
-  var cur = sc==='READY' ? onStage() : null, key = cur ? cur.code+'|'+JSON.stringify(IMGV) : '';
+  var cur = sc==='READY' ? onStage() : null;
+  if (sc==='READY' && !cur && (ST.teams||[]).length){ STAGEPREV=''; return spotlight(); }
+  clearTimeout(SPOT.t); SPOT.on=false;
+  var key = cur ? cur.code+'|'+JSON.stringify(IMGV) : '';
   // 새 팀이 무대에 오르면 스팅어
   var codeNow = cur?cur.code:'';
   if (STAGEPREV!==null && codeNow && codeNow!==STAGEPREV && !busy){ var c0=cur; STAGEPREV=codeNow; stinger('ON STAGE','기호 '+giho(c0.code)+' · '+c0.name, function(){ NOWKEY=''; STRIPKEY=''; renderNow(sc); renderStrip(); }, function(){ SFX.news(); }); return; }
@@ -583,7 +630,7 @@ function enterVote(sc){
   $('vs').textContent = open ? '최고의 무대를 고르고 [최종 확정]을 눌러 주세요. 1인 1표입니다.' : '공연을 보며 미리 골라 두세요. 최종 확정은 모든 무대가 끝난 뒤 열립니다.';
   $('vready').style.display = open?'none':'grid'; $('vh').style.display=''; $('vs').style.display='';
   if (!open){ var vr=$('vready'); vr.innerHTML=vr.innerHTML; }
-  NOWKEY='x'; $('vnow').style.display='none';
+  NOWKEY='x'; $('vnow').style.display='none'; SPOT.on=false; clearTimeout(SPOT.t);
   $('vopen').style.display = open?'flex':'none';
   $('cnt').setAttribute('data-v', ST.voted||0); $('cnt').textContent=ST.voted||0;
   CD.last=-1; CD.up=false;
@@ -687,7 +734,7 @@ function revealToggle(){
   document.body.classList.add('fast'); REV.stop=SFX.roll(2.1);
   setTimeout(function(){
     REV.stop&&REV.stop(); REV.pending=null; revealAns[f]=true; document.body.classList.remove('fast');
-    SFX.crash(); SFX.hit(); flash(); burst(260); if (ST.focus===f) renderReveal(false);
+    SFX.crash(); SFX.hit(); flash(); burst(260); setTimeout(function(){ SFX.applause(3,.8); }, 500); if (ST.focus===f) renderReveal(false);
   }, 2100);
 }
 
@@ -728,7 +775,7 @@ function showWinnersFinal(anim){
     '<div class="thanks">총 '+(ST.valid||0)+'분의 투표로 선정되었습니다 · 모든 출연팀에게 큰 박수를! 👏</div></div>';
   fitResult();
   if (!anim) return;
-  flash(); SFX.fanfare(); setTimeout(function(){ SFX.stamp(); }, 1150);
+  flash(); SFX.fanfare(); setTimeout(function(){ SFX.stamp(); }, 1150); setTimeout(function(){ SFX.applause(6,1.2); }, 1600);
   fireworks(4); burst(260); setTimeout(function(){burst(200); fireworks(3);},1100); setTimeout(function(){burst(200); fireworks(4);},2300); setTimeout(function(){fireworks(5);},3600);
 }
 function fitResult(){
@@ -779,7 +826,7 @@ function introWall(quiet){
   var t=ST.teams||[]; INTRO.wall=true; INTRO.i=t.length; $('ibg').style.backgroundImage='';
   $('intro').innerHTML='<div class="wall"><h2>2026 성탄가왕에 도전하는 <span>'+t.length+'팀</span></h2><div class="wallgrid">'+t.map(function(x,j){ return posterHtml(x).replace('class="poster "','class="poster" ').replace('style="--c:','style="animation-delay:'+(j*0.12)+'s;--c:'); }).join('')+'</div></div>';
   setLT('참가자 소개', '오늘 무대에 오를 <b>'+t.length+'팀</b> · 공연을 보며 휴대폰으로 미리 골라 두세요');
-  if (!quiet){ SFX.fanfare(); burst(200); }
+  if (!quiet){ SFX.fanfare(); burst(200); setTimeout(function(){ SFX.applause(4,1); }, 900); }
 }
 function introKey(d){ if (SCENE!=='INTRO') return false; var n=(ST.teams||[]).length; if (d===0){ INTRO.paused=!INTRO.paused; toast(INTRO.paused?'⏸ 자동 넘김 멈춤':'▶ 자동 넘김'); if(!INTRO.paused) introShow(INTRO.wall?0:INTRO.i+1); else clearTimeout(INTRO.timer); return true; }
   var j = INTRO.wall ? (d>0?0:n-1) : INTRO.i+d; if (j<0) j=0; introShow(j); return true; }

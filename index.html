@@ -75,14 +75,47 @@ body.hasT{padding-top:44px}
 .win .code{display:inline-block;margin-top:18px;font-size:44px;letter-spacing:10px;font-weight:900;padding:14px 22px;border-radius:18px;background:#0b1726;border:3px solid var(--gold);color:var(--gold2)}
 .win p{font-size:17px;line-height:1.6;margin-top:16px}
 .win .place{margin-top:18px;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#2b1c00;border-radius:16px;padding:14px;font-size:18px;font-weight:900}
+/* ── 방송 스타일 테마 ── */
+body{background:#050b16}
+#aur{position:fixed;inset:-30%;z-index:0;pointer-events:none;filter:blur(60px);opacity:.6}
+#aur i{position:absolute;width:70vw;height:70vw;border-radius:50%}
+#aur i:nth-child(1){background:radial-gradient(circle,#1d5fbf,transparent 60%);left:0;top:0;animation:a1 22s ease-in-out infinite alternate}
+#aur i:nth-child(2){background:radial-gradient(circle,#8e1a3a,transparent 60%);right:0;top:30%;animation:a2 27s ease-in-out infinite alternate}
+@keyframes a1{to{transform:translate(30vw,20vh)}}@keyframes a2{to{transform:translate(-30vw,-10vh)}}
+.brand{display:flex;align-items:center;justify-content:space-between;text-align:left;padding:8px 0 4px}
+.brand .mask{font-size:30px}
+.brand .bt{flex:1;margin-left:10px}
+.brand h1{font-size:19px;margin-top:0}
+.brand p{font-size:12.5px;margin-top:2px}
+.ppill{font-size:12px;font-weight:900;letter-spacing:1px;padding:6px 10px;border-radius:8px;border:1.5px solid var(--line);color:var(--mute);white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.ppill i{width:8px;height:8px;border-radius:50%;background:currentColor}
+.ppill.live{background:#d0313b;border-color:#d0313b;color:#fff}.ppill.live i{animation:blk 1s steps(2) infinite}
+.team{padding:0;overflow:hidden;border-color:color-mix(in srgb,var(--tc,#2a4766) 45%,#2a4766)}
+.team .top{display:block}
+.team .tph{width:100%;height:190px;border-radius:0;border:0;border-bottom:3px solid var(--tc,#2a4766);background-color:#0b1726;font-size:56px;background-image:linear-gradient(160deg,var(--tc,#3e8ef7),#0b1424)}
+.team .tph.has{font-size:0}
+.team .tph::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 55%,rgba(5,11,22,.85))}
+.team .gno{position:absolute;left:12px;top:12px;z-index:1;background:var(--tc,#3e8ef7);color:#fff;font-weight:900;font-size:14px;padding:4px 10px;border-radius:8px;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+.team .stg{position:absolute;right:12px;top:12px;z-index:1;margin:0}
+.team .tnm{position:absolute;left:14px;right:14px;bottom:10px;z-index:1}
+.team .tnm h3{font-size:22px;font-weight:900;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+.team .tnm .song{color:#dbe5ee}
+.team .body{padding:4px 16px 16px}
+.team.live{border-color:#d0313b;box-shadow:0 0 0 4px rgba(208,49,59,.25),0 0 30px rgba(208,49,59,.35)}
+.team.on{border-color:var(--gold)}
+#nowbar{display:flex;align-items:center;gap:12px;margin-top:14px;padding:10px;border-radius:16px;background:linear-gradient(90deg,rgba(208,49,59,.25),rgba(208,49,59,.05));border:1.5px solid #d0313b;cursor:pointer}
+#nowbar .nb{width:56px;height:56px;border-radius:12px;background:#0b1726 center 25%/cover;flex:0 0 auto}
+#nowbar small{display:block;font-size:11px;font-weight:900;color:#ff8f8f;letter-spacing:2px}
+#nowbar b{font-size:17px}
 .hide{display:none!important}
 .spin{display:inline-block;width:18px;height:18px;border:3px solid rgba(0,0,0,.25);border-top-color:#2b1c00;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-3px}
 @keyframes sp{to{transform:rotate(360deg)}}
 </style></head>
 <body>
+<div id="aur"><i></i><i></i></div>
 <canvas id="snow"></canvas>
 <main>
-  <div class="brand"><div class="mask">🎭</div><h1 id="title">복면<b>성탄가왕</b></h1><p>예수님의 생일 파티 · 관객 투표</p></div>
+  <div class="brand"><div class="mask">🎭</div><div class="bt"><h1 id="title">복면<b>성탄가왕</b></h1><p>예수님의 생일 파티 · 관객 투표</p></div><span class="ppill" id="ppill"><i></i><span>투표 준비</span></span></div>
 
   <!-- 1. 번호 인증 -->
   <section id="s-code" class="panel">
@@ -97,6 +130,7 @@ body.hasT{padding-top:44px}
   <div id="vtimer" class="hide"></div>
   <section id="s-ballot" class="hide">
     <div id="phase-note" class="notice"></div>
+    <div id="nowbar" class="hide"></div>
     <div id="teams"></div>
   </section>
 
@@ -191,11 +225,12 @@ function renderBallot(){
   Object.keys(parts).sort().forEach(function(p){
     html += '<div class="part">'+p+'부 경연</div>';
     parts[p].forEach(function(t){
-      html += '<div class="team'+(S.pick===t.code?' on':'')+'" data-c="'+esc(t.code)+'">'+
-        '<div class="top"><div class="tph" data-c="'+esc(t.code)+'">🎭</div><div><span class="stg" data-c="'+esc(t.code)+'"></span><h3><span class="badge" style="display:inline-grid;width:28px;height:28px;font-size:14px;margin-right:6px;vertical-align:middle">'+esc(t.code)+'</span>'+esc(t.name)+'</h3><div class="song">♪ '+esc(t.song)+'</div></div></div>'+
+      var gi=S.teams.indexOf(t);
+      html += '<div class="team'+(S.pick===t.code?' on':'')+'" data-c="'+esc(t.code)+'" id="tm-'+esc(t.code)+'" style="--tc:'+TC[gi%TC.length]+'">'+
+        '<div class="top"><div class="tph" data-c="'+esc(t.code)+'">🎭<span class="gno">기호 '+(gi+1)+'</span><span class="stg" data-c="'+esc(t.code)+'"></span><div class="tnm"><h3>'+esc(t.name)+'</h3><div class="song">♪ '+esc(t.song)+'</div></div></div></div><div class="body">'+
         (t.hint?'<div class="hint">'+esc(t.hint)+'</div>':'')+
         '<input class="guess" maxlength="30" placeholder="복면 속 주인공은 누구일까요? (선택)" value="'+esc(S.guesses[t.code]||'')+'">'+
-        '<button class="pick">'+(S.pick===t.code?'⭐ 지금까지 최고의 무대!':'☆ 이 팀이 최고예요')+'</button></div>';
+        '<button class="pick">'+(S.pick===t.code?'⭐ 지금까지 최고의 무대!':'☆ 이 팀이 최고예요')+'</button></div></div>';
     });
   });
   $('teams').innerHTML = html;
@@ -221,15 +256,23 @@ function renderPhase(){
     RESULT:'🔒 투표가 마감되었습니다. 결과는 무대 화면에서 확인해 주세요!'
   }[S.phase] || '';
   $('phase-note').innerHTML = note;
+  var pp=$('ppill'); pp.className='ppill'+(open?' live':''); pp.querySelector('span').textContent={READY:'투표 준비',OPEN:'LIVE 투표 중',CLOSED:'투표 마감',REVEAL:'복면 공개',RESULT:'결과 발표'}[S.phase]||'';
 }
 /* 팀 사진(무대 전/후) · 투표 타이머 */
+var TC=['#e5484d','#3e8ef7','#30a46c','#f5a524','#8e4ec6','#12a594','#e93d82','#c08532'];
 var TH={}, THQ=[], THBUSY=false;
 try{ TH=JSON.parse(localStorage.getItem('mvote_th')||'{}'); }catch(e){ TH={}; }
 function thumbSlot(c){ var st=(S.stage||{})[c]||0, v=(S.thumbs||{})[c]||{}; var pref = st>=1 ? ['post_t','pre_t'] : ['pre_t','post_t']; for(var i=0;i<2;i++) if(v[pref[i]]) return [pref[i], v[pref[i]]]; return null; }
 function teamVisuals(){
+  var cur=(S.teams||[]).filter(function(t){ return ((S.stage||{})[t.code]||0)===1; })[0], nb=$('nowbar');
+  if (nb){ if (cur && S.phase==='READY'){ var gi=S.teams.indexOf(cur), sl=thumbSlot(cur.code), u=sl&&TH[cur.code+'|'+sl[0]+'|'+sl[1]];
+      nb.innerHTML='<div class="nb" style="'+(u?'background-image:url('+u+')':'background:'+TC[gi%TC.length])+'"></div><div><small>● NOW ON STAGE</small><b>기호 '+(gi+1)+' · '+esc(cur.name)+'</b></div>';
+      nb.classList.remove('hide'); nb.onclick=function(){ var c=document.getElementById('tm-'+cur.code); c && c.scrollIntoView({behavior:'smooth',block:'center'}); }; }
+    else nb.classList.add('hide'); }
   (S.teams||[]).forEach(function(t){
     var st=(S.stage||{})[t.code]||0, b=document.querySelector('.stg[data-c="'+t.code+'"]');
-    if (b){ b.className='stg s'+st; b.textContent=['무대 전','🔴 지금 무대 중','공연 완료'][st]; }
+    if (b){ b.className='stg s'+st; b.textContent=['무대 전','🔴 ON STAGE','공연 완료'][st]; }
+    var card=document.getElementById('tm-'+t.code); if(card) card.classList.toggle('live', st===1 && S.phase==='READY');
     var el=document.querySelector('.tph[data-c="'+t.code+'"]'), sl=thumbSlot(t.code); if(!el) return;
     if (!sl){ el.style.backgroundImage=''; el.classList.remove('has'); return; }
     var k=t.code+'|'+sl[0]+'|'+sl[1];
