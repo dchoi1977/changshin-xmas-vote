@@ -31,6 +31,14 @@ label.lbl{display:block;font-size:16px;font-weight:700;margin-bottom:10px}
 .team{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:16px;margin-bottom:12px;transition:border-color .2s,transform .2s,box-shadow .2s}
 .team.on{border-color:var(--gold);box-shadow:0 0 0 4px rgba(242,195,91,.18);transform:scale(1.01)}
 .team .top{display:flex;align-items:center;gap:12px}
+.team .tph{flex:0 0 74px;height:96px;border-radius:14px;background:#0b1726 center 25%/cover no-repeat;border:2px solid var(--line);position:relative;display:grid;place-items:center;font-size:30px}
+.team .tph.has{font-size:0}
+.team .stg{display:inline-block;font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:99px;margin-bottom:4px;background:#24384f;color:#b9c8d8}
+.team .stg.s1{background:#d0313b;color:#fff;animation:blk 1.2s steps(2) infinite}.team .stg.s2{background:#2fa36b;color:#fff}
+@keyframes blk{50%{opacity:.55}}
+#vtimer{position:fixed;top:0;left:0;right:0;z-index:50;text-align:center;font-weight:900;font-size:17px;padding:10px 12px calc(10px);background:linear-gradient(90deg,#8e1a22,#d0313b);color:#fff;box-shadow:0 4px 16px rgba(0,0,0,.35);font-variant-numeric:tabular-nums}
+#vtimer.hot{animation:blk .8s steps(2) infinite}#vtimer.pause{background:#5b4a1a}
+body.hasT{padding-top:44px}
 .badge{flex:0 0 52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:22px;font-weight:900;background:#0b1726;color:var(--gold);border:2px solid var(--gold)}
 .team h3{font-size:20px;font-weight:800}
 .team .song{color:var(--mute);font-size:14.5px;margin-top:2px}
@@ -86,6 +94,7 @@ label.lbl{display:block;font-size:16px;font-weight:700;margin-bottom:10px}
   </section>
 
   <!-- 2. 투표지 -->
+  <div id="vtimer" class="hide"></div>
   <section id="s-ballot" class="hide">
     <div id="phase-note" class="notice"></div>
     <div id="teams"></div>
@@ -171,7 +180,7 @@ function verify(){
     if(!r.ok){ $('code-err').textContent = r.reason==='used' ? '이미 투표를 마친 번호예요.' : '등록되지 않은 번호예요. 라벨의 번호를 다시 확인해 주세요.'; return; }
     S.code=r.code; S.teams=r.teams; S.phase=r.phase;
     if (r.voted){ showDone(r.team, true); return; }
-    loadDraft(); renderBallot(); show('s-ballot'); poll();
+    loadDraft(); renderBallot(); show('s-ballot'); pollNow();
   }).withFailureHandler(function(){ $('go').disabled=false; $('go').textContent='입장하기'; $('code-err').textContent='연결이 불안정해요. 잠시 후 다시 눌러 주세요.'; }).verifyCode(c, 2);
 }
 
@@ -183,7 +192,7 @@ function renderBallot(){
     html += '<div class="part">'+p+'부 경연</div>';
     parts[p].forEach(function(t){
       html += '<div class="team'+(S.pick===t.code?' on':'')+'" data-c="'+esc(t.code)+'">'+
-        '<div class="top"><div class="badge">'+esc(t.code)+'</div><div><h3>'+esc(t.name)+'</h3><div class="song">♪ '+esc(t.song)+'</div></div></div>'+
+        '<div class="top"><div class="tph" data-c="'+esc(t.code)+'">🎭</div><div><span class="stg" data-c="'+esc(t.code)+'"></span><h3><span class="badge" style="display:inline-grid;width:28px;height:28px;font-size:14px;margin-right:6px;vertical-align:middle">'+esc(t.code)+'</span>'+esc(t.name)+'</h3><div class="song">♪ '+esc(t.song)+'</div></div></div>'+
         (t.hint?'<div class="hint">'+esc(t.hint)+'</div>':'')+
         '<input class="guess" maxlength="30" placeholder="복면 속 주인공은 누구일까요? (선택)" value="'+esc(S.guesses[t.code]||'')+'">'+
         '<button class="pick">'+(S.pick===t.code?'⭐ 지금까지 최고의 무대!':'☆ 이 팀이 최고예요')+'</button></div>';
@@ -195,7 +204,7 @@ function renderBallot(){
     el.querySelector('.guess').addEventListener('input', function(){ S.guesses[c]=this.value; saveDraft(); });
     el.querySelector('.pick').addEventListener('click', function(){ S.pick = (S.pick===c?'':c); saveDraft(); renderBallot(); });
   });
-  renderPhase();
+  renderPhase(); teamVisuals();
 }
 function teamBy(c){ return S.teams.filter(function(t){return t.code===c;})[0]; }
 function renderPhase(){
@@ -213,15 +222,53 @@ function renderPhase(){
   }[S.phase] || '';
   $('phase-note').innerHTML = note;
 }
+/* 팀 사진(무대 전/후) · 투표 타이머 */
+var TH={}, THQ=[], THBUSY=false;
+try{ TH=JSON.parse(localStorage.getItem('mvote_th')||'{}'); }catch(e){ TH={}; }
+function thumbSlot(c){ var st=(S.stage||{})[c]||0, v=(S.thumbs||{})[c]||{}; var pref = st>=1 ? ['post_t','pre_t'] : ['pre_t','post_t']; for(var i=0;i<2;i++) if(v[pref[i]]) return [pref[i], v[pref[i]]]; return null; }
+function teamVisuals(){
+  (S.teams||[]).forEach(function(t){
+    var st=(S.stage||{})[t.code]||0, b=document.querySelector('.stg[data-c="'+t.code+'"]');
+    if (b){ b.className='stg s'+st; b.textContent=['무대 전','🔴 지금 무대 중','공연 완료'][st]; }
+    var el=document.querySelector('.tph[data-c="'+t.code+'"]'), sl=thumbSlot(t.code); if(!el) return;
+    if (!sl){ el.style.backgroundImage=''; el.classList.remove('has'); return; }
+    var k=t.code+'|'+sl[0]+'|'+sl[1];
+    if (TH[k]){ el.style.backgroundImage='url('+TH[k]+')'; el.classList.add('has'); }
+    else if (THQ.indexOf(k)<0){ THQ.push(k); thumbNext(); }
+  });
+}
+function thumbNext(){
+  if (THBUSY || !THQ.length) return; THBUSY=true; var k=THQ.shift(), p=k.split('|');
+  google.script.run.withSuccessHandler(function(r){
+    THBUSY=false;
+    if (r && r.data){ Object.keys(TH).forEach(function(x){ if(x.indexOf(p[0]+'|'+p[1]+'|')===0 && x!==k) delete TH[x]; }); TH[k]=r.data; try{ localStorage.setItem('mvote_th', JSON.stringify(TH)); }catch(e){} teamVisuals(); }
+    thumbNext();
+  }).withFailureHandler(function(){ THBUSY=false; setTimeout(thumbNext, 3000); }).getThumb(p[0], p[1]);
+}
+var TMR=null;
+setInterval(function(){
+  var el=$('vtimer'), show = TMR && S.phase==='OPEN' && (!$('s-ballot').classList.contains('hide') || !$('s-review').classList.contains('hide'));
+  el.classList.toggle('hide', !show); document.body.classList.toggle('hasT', !!show);
+  if (!show) return;
+  var t=TMR.t, now=Date.now()+TMR.skew, left=Math.max(0, t.len - t.base - (t.run?(now-t.at)/1000:0)), m=Math.floor(left/60), sec=Math.floor(left%60);
+  el.className = (!t.run && left>0) ? 'pause' : (left<=30 ? 'hot' : '');
+  el.textContent = left<=0 ? '⏰ 투표 시간이 끝났어요! 아직이면 지금 바로 확정해 주세요' : (!t.run ? '⏸ 남은 시간 '+m+':'+('0'+sec).slice(-2)+' (잠시 멈춤)' : '⏱ 투표 확정 남은 시간 '+m+':'+('0'+sec).slice(-2));
+}, 500);
+function applyPub(st){
+  if (st.timer) TMR={t:st.timer, skew:(st.now||Date.now())-Date.now()};
+  var vis = JSON.stringify([st.stage,st.thumbs])!==JSON.stringify([S.stage,S.thumbs]);
+  S.stage=st.stage||{}; S.thumbs=st.thumbs||{};
+  if (vis) teamVisuals();
+}
 var pollTimer;
 function poll(){
   clearTimeout(pollTimer);
-  pollTimer = setTimeout(pollNow, S.phase==='READY' ? 25000 + Math.random()*15000 : 45000 + Math.random()*15000);
+  pollTimer = setTimeout(pollNow, S.phase==='READY' ? 20000 + Math.random()*15000 : 30000 + Math.random()*15000);
 }
 function pollNow(){
     google.script.run.withSuccessHandler(function(st){
       var changed = st.phase!==S.phase || JSON.stringify(st.teams)!==JSON.stringify(S.teams);
-      S.phase=st.phase;
+      S.phase=st.phase; applyPub(st);
       if (JSON.stringify(st.teams)!==JSON.stringify(S.teams)){ S.teams=st.teams; if(!$('s-ballot').classList.contains('hide')) renderBallot(); }
       if (changed) renderPhase();
       poll();
@@ -232,7 +279,7 @@ function pollNow(){
 $('toreview').onclick = function(){
   var t = teamBy(S.pick); if(!t) return;
   if (S.phase!=='OPEN'){ var b=this; b.disabled=true; b.textContent='확인 중…';
-    google.script.run.withSuccessHandler(function(st){ S.phase=st.phase; renderPhase(); if(st.phase==='OPEN') $('toreview').onclick(); })
+    google.script.run.withSuccessHandler(function(st){ S.phase=st.phase; applyPub(st); renderPhase(); if(st.phase==='OPEN') $('toreview').onclick(); })
       .withFailureHandler(function(){ renderPhase(); }).getPublicState(); return; }
   $('rv-badge').textContent=t.code; $('rv-name').textContent=t.name; $('rv-song').textContent='♪ '+t.song;
   $('rv-guess').innerHTML = S.teams.map(function(x){
