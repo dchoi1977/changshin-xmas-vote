@@ -148,6 +148,11 @@ header{display:flex;align-items:center;justify-content:space-between}
 .wcard .b{font-size:6vh;font-weight:900;color:var(--gold)}
 .wcard h3{font-size:13vh;font-weight:900;letter-spacing:-3px;line-height:1.1;text-shadow:0 0 5vh rgba(255,227,154,.6)}
 .wcard p{font-size:3.4vh;color:var(--ink);opacity:.9;margin-top:1vh}
+#result{min-height:0;overflow:hidden}
+.rwrap{display:flex;flex-direction:column;align-items:center;transform-origin:50% 50%;max-width:92vw}
+.wcard h3{word-break:keep-all}
+.winners.multi .wcard{padding:3vh 3vw;flex:1 1 0;min-width:0}
+.winners.multi .wcard h3{font-size:9vh}
 .thanks{font-size:3vh;color:#b9c8d8;margin-top:4vh;animation:fadeUp 1s 1.4s both}
 @keyframes fadeUp{from{opacity:0;transform:translateY(3vh)}}
 
@@ -525,13 +530,23 @@ function showWinnersFinal(anim){
   var w = ST.winners||[];
   if (!w.length){ $('result').innerHTML='<div class="bigmask">🎄</div><h2>모든 팀에게 감사의 박수를!</h2><p>멋진 무대를 선물해 준 출연팀 모두가 주인공입니다</p>'; if(anim) SFX.chime(); return; }
   $('rays').classList.add('on');
-  $('result').innerHTML = '<div class="crown">👑</div><div class="wlabel">'+(w.length>1?'공동 선정 · ':'')+'오늘의 성탄가왕</div>'+
-    '<div class="winners">'+w.map(function(t){ return '<div class="wcard"><div class="b">'+esc(t.code)+'</div><h3>'+esc(t.name)+'</h3><p>♪ '+esc(t.song)+'</p></div>'; }).join('')+'</div>'+
-    '<div class="thanks">총 '+(ST.valid||0)+'분의 투표로 선정되었습니다 · 모든 출연팀에게 큰 박수를! 👏</div>';
+  $('result').innerHTML = '<div class="rwrap" id="rwrap"><div class="crown">👑</div><div class="wlabel">'+(w.length>1?'공동 선정 · ':'')+'오늘의 성탄가왕</div>'+
+    '<div class="winners'+(w.length>1?' multi':'')+'">'+w.map(function(t){ return '<div class="wcard"><div class="b">'+esc(t.code)+'</div><h3>'+esc(t.name)+'</h3><p>♪ '+esc(t.song)+'</p></div>'; }).join('')+'</div>'+
+    '<div class="thanks">총 '+(ST.valid||0)+'분의 투표로 선정되었습니다 · 모든 출연팀에게 큰 박수를! 👏</div></div>';
+  fitResult();
   if (!anim) return;
   flash(); SFX.fanfare();
   fireworks(4); burst(260); setTimeout(function(){burst(200); fireworks(3);},1100); setTimeout(function(){burst(200); fireworks(4);},2300); setTimeout(function(){fireworks(5);},3600);
 }
+/* 결과 화면이 하단 자막바와 겹치지 않도록 화면 높이에 맞춰 축소 */
+function fitResult(){
+  var w=$('rwrap'), box=$('result'); if(!w||!box) return;
+  w.style.transform='none';
+  var avail=box.clientHeight, need=w.scrollHeight, availW=box.clientWidth, needW=w.scrollWidth;
+  var k=Math.min(1, (avail-8)/need, (availW-8)/needW);
+  if (k<1) w.style.transform='scale('+k.toFixed(3)+')';
+}
+addEventListener('resize', fitResult);
 function countTo(el, n){
   var from = Number(el.getAttribute('data-v')||0); el.setAttribute('data-v', n);
   if (from===n){ el.textContent=n; return; }
