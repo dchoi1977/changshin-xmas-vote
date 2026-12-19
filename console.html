@@ -578,6 +578,25 @@ function tone(f,type,t,a,peak,d,dest,f2){ var o=AC.createOscillator(); o.type=ty
 function nz(t,dur,type,freq,q,peak,a,dest,f2){ var s=AC.createBufferSource(); s.buffer=NOISE; var f=AC.createBiquadFilter(); f.type=type; f.frequency.setValueAtTime(freq,t); if(f2) f.frequency.exponentialRampToValueAtTime(f2,t+(a||.005)+dur); f.Q.value=q||1; s.connect(f); f.connect(envG(t,a||.005,peak,dur,dest)); s.start(t,Math.random()); s.stop(t+(a||.005)+dur+.1); }
 function brass(f,t,d,peak){ var f1=AC.createBiquadFilter(); f1.type='lowpass'; f1.frequency.setValueAtTime(600,t); f1.frequency.exponentialRampToValueAtTime(3200,t+.06); f1.frequency.exponentialRampToValueAtTime(1400,t+d); f1.Q.value=1; f1.connect(MASTER);
   [0,-7,6].forEach(function(det){ var o=AC.createOscillator(); o.type='sawtooth'; o.frequency.value=f; o.detune.value=det; o.connect(envG(t,.035,peak/2,d,f1)); o.start(t); o.stop(t+d+.1); }); }
+/* ── 웅장한 팡파르용: 홀 잔향 · 금관 · 팀파니 · 심벌 ── */
+var REV=null, GB=null; function gd(){ return GB||MASTER; }
+function rev(){ if(REV) return REV; var len=Math.floor(AC.sampleRate*3.2), b=AC.createBuffer(2,len,AC.sampleRate);
+  for(var ch=0;ch<2;ch++){ var d=b.getChannelData(ch); for(var i=0;i<len;i++){ var x=i/len; d[i]=(Math.random()*2-1)*Math.pow(1-x,3.2)*(i<AC.sampleRate*.02?i/(AC.sampleRate*.02):1); } }
+  var c=AC.createConvolver(); c.buffer=b; var g=AC.createGain(); g.gain.value=.4; c.connect(g); g.connect(MASTER); REV=c; return c; }
+function horn(f,t,d,peak,bright){ var R=rev(), out=AC.createGain(); out.gain.value=1; out.connect(gd()); var send=AC.createGain(); send.gain.value=.5; out.connect(send); send.connect(R);
+  var lp=AC.createBiquadFilter(); lp.type='lowpass'; lp.Q.value=1.6; var top=(bright||1)*Math.min(7000,f*7);
+  lp.frequency.setValueAtTime(f*1.2,t); lp.frequency.exponentialRampToValueAtTime(top,t+.07); lp.frequency.exponentialRampToValueAtTime(top*.55,t+Math.min(d,.6)); lp.connect(out);
+  var g=AC.createGain(); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(peak,t+.04); g.gain.exponentialRampToValueAtTime(peak*.72,t+.18); g.gain.setValueAtTime(peak*.72,t+Math.max(.2,d-.12)); g.gain.exponentialRampToValueAtTime(0.0001,t+d+.25); g.connect(lp);
+  var lfo=AC.createOscillator(), lg=AC.createGain(); lfo.frequency.value=5.4; lg.gain.setValueAtTime(0,t); lg.gain.linearRampToValueAtTime(d>.5?9:0,t+.45); lfo.connect(lg); lfo.start(t); lfo.stop(t+d+.3);
+  [[-8,'sawtooth',1],[0,'sawtooth',1],[7,'sawtooth',1],[0,'square',.35]].forEach(function(v){ var o=AC.createOscillator(); o.type=v[1]; o.frequency.value=v[1]==='square'?f/2:f; o.detune.value=v[0]; lg.connect(o.detune); var vg=AC.createGain(); vg.gain.value=v[2]*.95; o.connect(vg); vg.connect(g); o.start(t); o.stop(t+d+.3); });
+}
+function timp(f,t,peak){ peak*=.7; var R=rev(); var g=envG(t,.004,peak,1.6,gd()); var s2=AC.createGain(); s2.gain.value=.35; g.connect(s2); s2.connect(R);
+  var o=AC.createOscillator(); o.type='sine'; o.frequency.setValueAtTime(f*1.5,t); o.frequency.exponentialRampToValueAtTime(f,t+.06); o.connect(g); o.start(t); o.stop(t+1.7);
+  nz(t,.18,'lowpass',380,.8,peak*.7,.003,gd()); }
+function timpRoll(f,t,dur,p0,p1){ var n=Math.floor(dur/.055); for(var i=0;i<n;i++){ var k=i/n; timp(f*(1+(i%2)*.004),t+i*.055,p0+(p1-p0)*k*k); } }
+function cymbal(t,peak,dur){ peak*=.42; var R=rev(), g=AC.createGain(); g.gain.value=.35; g.connect(R); nz(t,dur||3,'highpass',4200,.5,peak,.002,gd()); nz(t,(dur||3)*.6,'bandpass',7600,.7,peak*.6,.002,g); }
+function swell(t,dur,peak){ var s0=AC.createBufferSource(); s0.buffer=NOISE; s0.loop=true; var f=AC.createBiquadFilter(); f.type='highpass'; f.frequency.value=5200; var g=AC.createGain(); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(peak,t+dur); g.gain.exponentialRampToValueAtTime(0.0001,t+dur+.08); s0.connect(f); f.connect(g); g.connect(gd()); s0.start(t); s0.stop(t+dur+.1); }
+function snareRoll(t,dur,p0,p1){ var n=Math.floor(dur/.045); for(var i=0;i<n;i++){ var k=i/n; nz(t+i*.045,.07,'bandpass',2600,.7,p0+(p1-p0)*k,.002); } }
 function bell(f,t,d,peak){ [[1,1],[2.76,.45],[5.4,.22],[8.9,.1]].forEach(function(p){ tone(f*p[0],'sine',t,.003,peak*p[1],d/p[0]*1.3); }); }
 var SFX = {
   whoosh:function(d){ if(!A())return; d=d||.7; var t=AC.currentTime; nz(t,d*.6,'bandpass',300,1.2,.5,d*.4,null,4200); },
@@ -585,6 +604,29 @@ var SFX = {
   crash:function(){ if(!A())return; var t=AC.currentTime; nz(t,2.4,'highpass',5200,.5,.55,.003); nz(t,1.2,'bandpass',8500,.8,.35,.003); tone(110,'sine',t,.005,.6,.5,null,45); },
   stab:function(){ if(!A())return; var t=AC.currentTime; [261.6,329.6,392,523.3].forEach(function(f){ brass(f,t,.5,.16); }); tone(65.4,'sine',t,.005,.7,.7); },
   news:function(){ if(!A())return; var t=AC.currentTime; [[523.3,0],[659.3,.12],[784,.24],[1046.5,.36]].forEach(function(n){ brass(n[0],t+n[1],.22,.16); }); [523.3,784,1046.5].forEach(function(f){ brass(f,t+.5,1.1,.11); }); tone(65.4,'sine',t+.5,.005,.8,.8); nz(t+.5,.3,'lowpass',500,.6,.4); },
+  /* 성탄가왕 확정 — 약 7.5초 오리지널 팡파르 (Bb장조, 금관 합주 + 팀파니 + 심벌 + 홀 잔향) */
+  grand:function(){ if(!A())return; var t=AC.currentTime+.03, H=.16, M=.11, L=.09;
+    var lim=AC.createDynamicsCompressor(); lim.threshold.value=-9; lim.knee.value=0; lim.ratio.value=20; lim.attack.value=.003; lim.release.value=.25; GB=AC.createGain(); GB.gain.value=.5; GB.connect(lim); lim.connect(MASTER); var gb=GB;
+    var Bb2=116.54,F3=174.61,Bb3=233.08,D4=293.66,Eb4=311.13,F4=349.23,G4=392,A4=440,Bb4=466.16,C5=523.25,D5=587.33,Eb5=622.25,F5=698.46,G5=783.99,A5=880,Bb5=932.33;
+    // 0.0 폭발: Bb장조 전 합주 + 심벌 + 팀파니
+    [Bb2,F3,Bb3,D4,F4].forEach(function(f){ horn(f,t,.55,L,.7); }); [Bb4,D5,F5].forEach(function(f){ horn(f,t,.55,M); });
+    cymbal(t,.6,3.2); timp(Bb2/2*2,t,1); tone(58.27,'sine',t,.005,.9,1.2,gb);
+    // 0.7 셋잇단 픽업 → Bb (도장 찍히는 순간)
+    [[F4,.7,.1],[F4,.82,.1],[F4,.94,.1]].forEach(function(n){ horn(n[0],t+n[1],n[2],H,1.2); });
+    horn(Bb4,t+1.06,.5,H,1.2); [Bb3,D4,F4].forEach(function(f){ horn(f,t+1.06,.5,M); }); timp(Bb2,t+1.06,.9);
+    // 1.65 상승 → F5 길게
+    [[F4,1.65],[Bb4,1.82],[D5,1.99]].forEach(function(n){ horn(n[0],t+n[1],.13,H,1.2); });
+    horn(F5,t+2.16,.95,H,1.3); [Bb3,D4,F4,Bb4].forEach(function(f){ horn(f,t+2.16,.95,M); }); horn(Bb2,t+2.16,.95,L,.6); timp(F3/2,t+2.16,.9); cymbal(t+2.16,.4,2.4);
+    // 3.2 Eb → 3.7 F (긴장)
+    horn(G5,t+3.2,.46,H,1.3); [Eb4,G4,Bb4].forEach(function(f){ horn(f,t+3.2,.46,M); }); horn(Eb4/2,t+3.2,.46,L,.6); timp(Bb2,t+3.2,.8);
+    horn(A5,t+3.7,.46,H,1.3); [F4,A4,C5].forEach(function(f){ horn(f,t+3.7,.46,M); }); horn(F3,t+3.7,.46,L,.6); timp(F3/2,t+3.7,.85);
+    // 4.2 피날레 Bb 대합주 (길게) + 팀파니 롤 크레셴도
+    horn(Bb5,t+4.2,2.55,H*1.05,1.35); horn(F5,t+4.2,2.55,M); horn(D5,t+4.2,2.55,M); [Bb2,F3,Bb3,D4,F4,Bb4].forEach(function(f){ horn(f,t+4.2,2.55,L,.75); });
+    cymbal(t+4.2,.55,3); tone(58.27,'sine',t+4.2,.01,.8,2.2,gb); timpRoll(Bb2,t+5.0,1.75,.15,.75); swell(t+5.4,1.35,.35);
+    // 6.85 마지막 한 방
+    [Bb2,F3,Bb3,D4,F4,Bb4,D5,F5,Bb5].forEach(function(f){ horn(f,t+6.85,.7,f>400?M:L,1.4); }); timp(Bb2,t+6.85,1); cymbal(t+6.85,.7,3.4); tone(58.27,'sine',t+6.85,.005,1,1.6,gb);
+    GB=null;
+  },
   fanfare:function(){ if(!A())return; var t=AC.currentTime+.02, seq=[[392,0,.13],[523.3,.14,.13],[659.3,.28,.13],[784,.42,.5],[659.3,.95,.14],[784,1.1,1.8]];
     seq.forEach(function(n){ brass(n[0],t+n[1],n[2],.2); });
     [523.3,659.3,1046.5].forEach(function(f){ brass(f,t+1.1,1.8,.12); });
@@ -958,7 +1000,7 @@ function showWinnersFinal(anim){
       '<div class="thanks">총 '+(ST.valid||0)+'분의 투표로 선정되었습니다 · 모든 출연팀에게 큰 박수를! 👏</div></div>';
     fitResult();
     if (!anim) return;
-    flash(); SFX.fanfare(); setTimeout(function(){ SFX.stamp(); }, 1150); setTimeout(function(){ SFX.applause(8,1.3); }, 1500);
+    flash(); SFX.grand(); setTimeout(function(){ SFX.stamp(); }, 1110); setTimeout(function(){ SFX.applause(9,1.2); }, 4300);
     fireworks(5); burst(320); setTimeout(function(){burst(240); fireworks(4);},1100); setTimeout(function(){burst(240); fireworks(5);},2300); setTimeout(function(){fireworks(6); burst(200);},3600); setTimeout(function(){fireworks(5);},5200);
   };
   if (!anim) return draw();
@@ -1224,7 +1266,7 @@ document.addEventListener('keydown', function(e){
   else if (e.key===']'){ setVol(VOL+.1); }
   else if (e.key==='['){ setVol(VOL-.1); }
   else if (e.key==='l'){ $('lt').classList.toggle('off'); }
-  else if (e.key==='t'){ SFX.fanfare(); toast('효과음 테스트'); }
+  else if (e.key==='t'){ SFX.grand(); toast('효과음 테스트 · 성탄가왕 팡파르'); }
 });
 sndUI();
 
