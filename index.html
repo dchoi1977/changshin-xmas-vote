@@ -34,7 +34,9 @@ label.lbl{display:block;font-size:16px;font-weight:700;margin-bottom:10px}
 .team .tph{flex:0 0 74px;height:96px;border-radius:14px;background:#0b1726 center 25%/cover no-repeat;border:2px solid var(--line);position:relative;display:grid;place-items:center;font-size:30px}
 .team .tph.has{font-size:0}
 .team .stg{display:inline-block;font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:99px;margin-bottom:4px;background:#24384f;color:#b9c8d8}
-.team .stg.s1{background:#d0313b;color:#fff;animation:blk 1.2s steps(2) infinite}.team .stg.s2{background:#2fa36b;color:#fff}
+.team .stg.s1{background:#f2c35b;color:#2b1c00}.team .stg.s2{background:#d0313b;color:#fff;animation:blk 1.2s steps(2) infinite}.team .stg.s3{background:#2fa36b;color:#fff}
+.gq{margin-top:12px;font-size:14.5px;font-weight:800;color:var(--gold2)}.gq small{color:var(--mute);font-weight:600}
+.guess+.guess{margin-top:6px}
 @keyframes blk{50%{opacity:.55}}
 #vtimer{position:fixed;top:0;left:0;right:0;z-index:50;text-align:center;font-weight:900;font-size:17px;padding:10px 12px calc(10px);background:linear-gradient(90deg,#8e1a22,#d0313b);color:#fff;box-shadow:0 4px 16px rgba(0,0,0,.35);font-variant-numeric:tabular-nums}
 #vtimer.hot{animation:blk .8s steps(2) infinite}#vtimer.pause{background:#5b4a1a}
@@ -107,6 +109,21 @@ body{background:#050b16}
 #nowbar .nb{width:56px;height:56px;border-radius:12px;background:#0b1726 center 25%/cover;flex:0 0 auto}
 #nowbar small{display:block;font-size:11px;font-weight:900;color:#ff8f8f;letter-spacing:2px}
 #nowbar b{font-size:17px}
+/* 안내용 데모 */
+#dcam{position:fixed;inset:0;z-index:80;background:radial-gradient(circle at 50% 40%,#3a3f47,#0d0f12);display:flex;flex-direction:column;align-items:center;justify-content:center}
+#dcam .vf{position:relative;width:62vw;height:62vw;max-width:300px;max-height:300px}
+#dcam .vf i{position:absolute;width:22%;height:22%;border:5px solid #fff;border-radius:8px}
+#dcam .vf i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0}#dcam .vf i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0}#dcam .vf i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0}#dcam .vf i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0}
+#dcam .qr{position:absolute;inset:14%;background:#fff;border-radius:6px;display:grid;grid-template-columns:repeat(11,1fr);padding:6%;gap:2px}
+#dcam .qr b{background:#111;border-radius:1px}
+#dcam .scan{position:absolute;left:8%;right:8%;height:3px;background:#ffd24a;box-shadow:0 0 12px #ffd24a;animation:dscan 1.6s ease-in-out infinite}
+@keyframes dscan{0%,100%{top:12%}50%{top:86%}}
+#dcam .cap{color:#fff;font-size:17px;font-weight:800;margin-top:26px;text-align:center;line-height:1.5}
+#dcam .chip{position:absolute;top:70px;left:50%;transform:translateX(-50%) translateY(-30px);opacity:0;background:#ffd24a;color:#1a1300;font-weight:900;font-size:15px;padding:12px 18px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.5);white-space:nowrap;transition:all .5s cubic-bezier(.2,1.4,.4,1)}
+#dcam.link .chip{opacity:1;transform:translateX(-50%) translateY(0)}
+#finger{position:fixed;z-index:90;font-size:44px;pointer-events:none;transition:left .7s cubic-bezier(.3,1,.4,1),top .7s cubic-bezier(.3,1,.4,1);filter:drop-shadow(0 4px 8px rgba(0,0,0,.5));display:none}
+#finger::after{content:"";position:absolute;left:6px;top:-4px;width:34px;height:34px;border-radius:50%;border:3px solid #ffd24a;animation:tap 1.2s ease-out infinite}
+@keyframes tap{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.8);opacity:0}}
 .hide{display:none!important}
 .spin{display:inline-block;width:18px;height:18px;border:3px solid rgba(0,0,0,.25);border-top-color:#2b1c00;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-3px}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -193,6 +210,11 @@ var API = "https://script.google.com/macros/s/AKfycbz87w2A-qAYBR8vFyiYNbPLTxbLfG
 var __q = new URLSearchParams(location.search), __base = location.origin + location.pathname.replace(/[^\/]*$/, '');
 var BOOT = { url: __base, title: '2026 창신교회 복면성탄가왕', prefill: (__q.get('code') || '').toUpperCase().replace(/[^0-9A-Z]/g,'').slice(0,8) };
 var S = { code:'', teams:[], phase:'READY', pick:'', guesses:{} };
+function pv(p){ return p==='PREP' ? 'READY' : p; }   // 0 준비 단계는 휴대폰에서 ‘대기’와 같게
+/* 이름 정리: 호칭·별칭·공백·기호 제거 (서버와 같은 규칙) */
+var TITLES=['안수집사님','안수집사','목사님','전도사님','전도사','강도사님','강도사','목사','장로님','장로','권사님','권사','집사님','집사','선생님','선생','교사','쌤','형제','자매','선배님','선배','형님','언니','누나','오빠','어린이','청년','학생','친구','씨','님','형'];
+function cleanName(v){ var s=String(v||'').replace(/[^0-9A-Za-z가-힣]/g,''), o=s; for(var r=0;r<3;r++) TITLES.forEach(function(t){ if(o.length>t.length+1 && o.slice(-t.length)===t) o=o.slice(0,-t.length); if(o.length>t.length+1 && o.slice(0,t.length)===t) o=o.slice(t.length); }); return o.slice(0,20); }
+function glist(c){ var g=S.guesses[c]; if(!g) return []; if(typeof g==='string') g=g.split(/[·,\/;]+/); return g; }
 var $ = function(id){ return document.getElementById(id); };
 function show(id){ ['s-code','s-ballot','s-review','s-done','s-win'].forEach(function(s){ $(s).classList.toggle('hide', s!==id); }); $('dock').classList.toggle('hide', id!=='s-ballot'); window.scrollTo(0,0); }
 function esc(s){ return String(s||'').replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
@@ -222,7 +244,7 @@ function verify(){
     $('go').disabled=false; $('go').textContent='입장하기';
     if(!r.ok){ $('code-err').textContent = r.reason==='used' ? '이미 투표를 마친 번호예요.' : '등록되지 않은 번호예요. 라벨의 번호를 다시 확인해 주세요.'; return; }
     if (checkEpoch(r.epoch)) return;
-    S.code=r.code; S.teams=r.teams; S.phase=r.phase;
+    S.code=r.code; S.teams=r.teams; S.phase=pv(r.phase);
     if (r.voted){ showDone(r.team, true); return; }
     loadDraft(); renderBallot(); show('s-ballot'); pollNow();
   }).withFailureHandler(function(){ $('go').disabled=false; $('go').textContent='입장하기'; $('code-err').textContent='연결이 불안정해요. 잠시 후 다시 눌러 주세요.'; }).verifyCode(c, 2);
@@ -239,14 +261,18 @@ function renderBallot(){
       html += '<div class="team'+(S.pick===t.code?' on':'')+'" data-c="'+esc(t.code)+'" id="tm-'+esc(t.code)+'" style="--tc:'+TC[gi%TC.length]+'">'+
         '<div class="top"><div class="tph" data-c="'+esc(t.code)+'">🎭<span class="gno">기호 '+(gi+1)+'</span><span class="stg" data-c="'+esc(t.code)+'"></span><div class="tnm"><h3>'+esc(t.name)+'</h3><div class="song">♪ '+esc(t.song)+'</div></div></div></div><div class="body">'+
         (t.hint?'<div class="hint">'+esc(t.hint)+'</div>':'')+
-        '<input class="guess" maxlength="30" placeholder="복면 속 주인공은 누구일까요? (선택)" value="'+esc(S.guesses[t.code]||'')+'">'+
+        '<div class="gq">🎭 복면 속 주인공은 누구일까요? <small>(선택 · '+((t.members||1)>1?(t.members+'명 · 순서 상관없이 한 칸에 한 명씩'):'이름만 적어 주세요')+')</small></div>'+
+        Array.apply(null,{length:Math.max(1,t.members||1)}).map(function(_,k){ return '<input class="guess" data-k="'+k+'" maxlength="20" placeholder="'+((t.members||1)>1?(k+1)+'번째 출연자 이름':'출연자 이름')+'" value="'+esc(glist(t.code)[k]||'')+'">'; }).join('')+
         '<button class="pick">'+(S.pick===t.code?'⭐ 지금까지 최고의 무대!':'☆ 이 팀이 최고예요')+'</button></div></div>';
     });
   });
   $('teams').innerHTML = html;
   Array.prototype.forEach.call(document.querySelectorAll('.team'), function(el){
     var c = el.getAttribute('data-c');
-    el.querySelector('.guess').addEventListener('input', function(){ S.guesses[c]=this.value; saveDraft(); });
+    Array.prototype.forEach.call(el.querySelectorAll('.guess'), function(inp){
+      inp.addEventListener('input', function(){ var a=glist(c).slice(); a[+this.getAttribute('data-k')]=this.value; S.guesses[c]=a; saveDraft(); });
+      inp.addEventListener('blur', function(){ var v=cleanName(this.value); if (v!==this.value){ this.value=v; var a=glist(c).slice(); a[+this.getAttribute('data-k')]=v; S.guesses[c]=a; saveDraft(); } });
+    });
     el.querySelector('.pick').addEventListener('click', function(){ S.pick = (S.pick===c?'':c); saveDraft(); renderBallot(); });
   });
   renderPhase(); teamVisuals();
@@ -269,20 +295,21 @@ function renderPhase(){
   var pp=$('ppill'); pp.className='ppill'+(open?' live':''); pp.querySelector('span').textContent={READY:'투표 준비',OPEN:'LIVE 투표 중',CLOSED:'투표 마감',REVEAL:'복면 공개',RESULT:'결과 발표'}[S.phase]||'';
 }
 /* 팀 사진(무대 전/후) · 투표 타이머 */
+function cleanGuesses(){ var o={}; Object.keys(S.guesses||{}).forEach(function(c){ var a=glist(c).map(cleanName).filter(function(v){return v;}); if(a.length) o[c]=a; }); return o; }
 var TC=['#e5484d','#3e8ef7','#30a46c','#f5a524','#8e4ec6','#12a594','#e93d82','#c08532'];
 var TH={}, THQ=[], THBUSY=false;
 try{ TH=JSON.parse(localStorage.getItem('mvote_th')||'{}'); }catch(e){ TH={}; }
-function thumbSlot(c){ var st=(S.stage||{})[c]||0, v=(S.thumbs||{})[c]||{}; var pref = st>=1 ? ['post_t','pre_t'] : ['pre_t','post_t']; for(var i=0;i<2;i++) if(v[pref[i]]) return [pref[i], v[pref[i]]]; return null; }
+function thumbSlot(c){ var st=(S.stage||{})[c]||0, v=(S.thumbs||{})[c]||{}; var pref = st>=2 ? ['post_t','pre_t'] : ['pre_t','post_t']; for(var i=0;i<2;i++) if(v[pref[i]]) return [pref[i], v[pref[i]]]; return null; }
 function teamVisuals(){
-  var cur=(S.teams||[]).filter(function(t){ return ((S.stage||{})[t.code]||0)===1; })[0], nb=$('nowbar');
+  var cur=(S.teams||[]).filter(function(t){ var v=(S.stage||{})[t.code]||0; return v===1||v===2; })[0], nb=$('nowbar');
   if (nb){ if (cur && S.phase==='READY'){ var gi=S.teams.indexOf(cur), sl=thumbSlot(cur.code), u=sl&&TH[cur.code+'|'+sl[0]+'|'+sl[1]];
-      nb.innerHTML='<div class="nb" style="'+(u?'background-image:url('+u+')':'background:'+TC[gi%TC.length])+'"></div><div><small>● NOW ON STAGE</small><b>기호 '+(gi+1)+' · '+esc(cur.name)+'</b></div>';
+      var isIntro=((S.stage||{})[cur.code]||0)===1; nb.innerHTML='<div class="nb" style="'+(u?'background-image:url('+u+')':'background:'+TC[gi%TC.length])+'"></div><div><small>'+(isIntro?'📣 다음 무대':'● NOW ON STAGE')+'</small><b>기호 '+(gi+1)+' · '+esc(cur.name)+'</b></div>';
       nb.classList.remove('hide'); nb.onclick=function(){ var c=document.getElementById('tm-'+cur.code); c && c.scrollIntoView({behavior:'smooth',block:'center'}); }; }
     else nb.classList.add('hide'); }
   (S.teams||[]).forEach(function(t){
     var st=(S.stage||{})[t.code]||0, b=document.querySelector('.stg[data-c="'+t.code+'"]');
-    if (b){ b.className='stg s'+st; b.textContent=['무대 전','🔴 ON STAGE','공연 완료'][st]; }
-    var card=document.getElementById('tm-'+t.code); if(card) card.classList.toggle('live', st===1 && S.phase==='READY');
+    if (b){ b.className='stg s'+st; b.textContent=['무대 전','📣 곧 무대','🔴 ON STAGE','공연 완료'][st]||''; }
+    var card=document.getElementById('tm-'+t.code); if(card) card.classList.toggle('live', st===2 && S.phase==='READY');
     var el=document.querySelector('.tph[data-c="'+t.code+'"]'), sl=thumbSlot(t.code); if(!el) return;
     if (!sl){ el.style.backgroundImage=''; el.classList.remove('has'); return; }
     var k=t.code+'|'+sl[0]+'|'+sl[1];
@@ -322,7 +349,7 @@ function poll(){
 function pollNow(){
     google.script.run.withSuccessHandler(function(st){
       var changed = st.phase!==S.phase || JSON.stringify(st.teams)!==JSON.stringify(S.teams);
-      S.phase=st.phase; applyPub(st);
+      S.phase=pv(st.phase); applyPub(st);
       if (JSON.stringify(st.teams)!==JSON.stringify(S.teams)){ S.teams=st.teams; if(!$('s-ballot').classList.contains('hide')) renderBallot(); }
       if (changed) renderPhase();
       poll();
@@ -333,11 +360,11 @@ function pollNow(){
 $('toreview').onclick = function(){
   var t = teamBy(S.pick); if(!t) return;
   if (S.phase!=='OPEN'){ var b=this; b.disabled=true; b.textContent='확인 중…';
-    google.script.run.withSuccessHandler(function(st){ S.phase=st.phase; applyPub(st); renderPhase(); if(st.phase==='OPEN') $('toreview').onclick(); })
+    google.script.run.withSuccessHandler(function(st){ S.phase=pv(st.phase); applyPub(st); renderPhase(); if(st.phase==='OPEN') $('toreview').onclick(); })
       .withFailureHandler(function(){ renderPhase(); }).getPublicState(); return; }
   $('rv-badge').textContent=t.code; $('rv-name').textContent=t.name; $('rv-song').textContent='♪ '+t.song;
   $('rv-guess').innerHTML = S.teams.map(function(x){
-    var g=(S.guesses[x.code]||'').trim();
+    var g=glist(x.code).map(cleanName).filter(function(v){return v;}).join(', ');
     return '<div><span>'+esc(x.code)+' · '+esc(x.name)+'</span><span'+(g?'':' class="none"')+'>'+(g?esc(g):'추측 안 함')+'</span></div>';
   }).join('');
   $('rv-err').textContent=''; show('s-review');
@@ -356,7 +383,7 @@ $('confirm').onclick = function(){
     }).withFailureHandler(function(){
       if(tries<4){ setTimeout(attempt, 1500+Math.random()*2000); return; }
       btn.disabled=false; btn.textContent='🎁 이대로 최종 확정'; $('rv-err').textContent='연결이 불안정해요. 다시 한 번 눌러 주세요.';
-    }).submitVote(S.code, S.pick, S.guesses);
+    }).submitVote(S.code, S.pick, cleanGuesses());
   }
   attempt();
 };
@@ -375,7 +402,7 @@ function donePoll(delay){
     D.last = Date.now();
     google.script.run.withSuccessHandler(function(st){
       if (checkEpoch(st.epoch)) return;
-      S.phase = st.phase;
+      S.phase = pv(st.phase);
       var lk = st.lucky ? st.lucky.key : '';
       if (st.lucky && st.lucky.codes.indexOf(S.code)>=0) showWin(st.lucky.place);
       var sk = st.phase+'|'+lk;
@@ -418,7 +445,37 @@ $('again').onclick = function(){
   $('code').value=''; $('code-err').textContent=''; history.replaceState(null,'',location.pathname); show('s-code'); $('code').focus();
 };
 
-if (BOOT.prefill && BOOT.prefill.length>=4) verify();
+/* ═══ 안내 화면(콘솔) 전용 데모: 서버에 투표를 보내지 않음 ═══ */
+var DEMO = __q.get('demo')==='1';
+if (DEMO){
+  saveDraft=function(){}; markDone=function(){};
+  document.body.insertAdjacentHTML('beforeend','<div id="dcam" class="hide"><div class="chip">🌐 '+location.host+' 열기</div><div class="vf"><i></i><i></i><i></i><i></i><div class="qr" id="dqr"></div><div class="scan"></div></div><div class="cap" id="dcap"></div></div><div id="finger">👆</div>');
+  var q=''; for(var i=0;i<121;i++){ var r=Math.floor(i/11), c=i%11, fix=(r<3&&c<3)||(r<3&&c>7)||(r>7&&c<3); q+= (fix ? ((r%2===0||c%2===0)&&!(r===1&&c===1)&&!(r===1&&c===9)&&!(r===9&&c===1)?'<b></b>':'<span></span>') : (Math.random()<.5?'<b></b>':'<span></span>')); } $('dqr').innerHTML=q;
+  var DT=[]; function dclear(){ DT.forEach(clearTimeout); DT=[]; }
+  function later(ms,fn){ DT.push(setTimeout(fn,ms)); }
+  function finger(el){ var f=$('finger'); if(!el){ f.style.display='none'; return; } var r=el.getBoundingClientRect(); f.style.display='block'; f.style.left=(r.left+r.width/2-14)+'px'; f.style.top=(r.top+r.height/2-6)+'px'; }
+  function typeInto(el, text, ms){ el.value=''; text.split('').forEach(function(ch,i){ later(ms+i*260, function(){ el.value+=ch; }); }); }
+  S.code='AB12C'; S.phase='READY';
+  google.script.run.withSuccessHandler(function(st){ S.teams=st.teams||[]; S.stage=st.stage||{}; S.thumbs=st.thumbs||{}; renderBallot(); demo(window.__dstep||'camera'); }).getPublicState();
+  function demo(step){
+    window.__dstep=step; dclear(); finger(null); $('dcam').className='hide'; document.body.classList.remove('hasT');
+    if (step==='camera' || step==='link'){
+      $('dcam').className = step==='link' ? 'link' : ''; $('dcap').innerHTML = step==='link' ? '위에 뜬 <b style="color:#ffd24a">노란 주소</b>를 톡 누르세요' : '카메라 앱을 켜고<br>QR 코드를 화면 가운데 맞춰 주세요';
+      if (step==='link') later(600, function(){ finger(document.querySelector('#dcam .chip')); });
+      return;
+    }
+    if (step==='code'){ show('s-code'); $('code-err').textContent=''; typeInto($('code'),'AB12C',400); later(2200,function(){ finger($('go')); }); return; }
+    S.pick=''; S.guesses={}; renderBallot(); show('s-ballot');
+    var first=document.querySelector('.team');
+    if (step==='guess'){ var g=first&&first.querySelector('.guess'); if(g){ g.scrollIntoView({block:'center'}); later(500,function(){ finger(g); typeInto(g,'김민수',900); }); } return; }
+    if (step==='pick'){ var p=first&&first.querySelector('.pick'); if(p){ p.scrollIntoView({block:'center'}); later(600,function(){ finger(p); }); later(2000,function(){ S.pick=first.getAttribute('data-c'); renderBallot(); var p2=document.querySelector('.team.on .pick'); p2&&p2.scrollIntoView({block:'center'}); finger(p2); }); } return; }
+    if (step==='done'){ S.pick=S.teams[0]&&S.teams[0].code; S.phase='OPEN'; renderBallot(); show('s-ballot'); later(400,function(){ finger($('toreview')); });
+      later(2200,function(){ var t=teamBy(S.pick); if(t){ $('rv-badge').textContent=t.code; $('rv-name').textContent=t.name; $('rv-song').textContent='♪ '+t.song; } $('rv-guess').innerHTML=''; show('s-review'); finger($('confirm')); });
+      later(4600,function(){ finger(null); $('done-msg').innerHTML='<b style="color:var(--gold2)">'+esc((teamBy(S.pick)||{}).name||'')+'</b>에게 소중한 한 표가 전달되었어요.'; show('s-done'); burst(); });
+      return; }
+  }
+  window.addEventListener('message', function(e){ if (e.data && e.data.demo) demo(e.data.demo); });
+} else if (BOOT.prefill && BOOT.prefill.length>=4) verify();
 
 /* 눈 내리는 배경 & 축하 */
 var cv=$('snow'), cx=cv.getContext('2d'), flakes=[], party=[];

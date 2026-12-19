@@ -71,16 +71,17 @@ td.c input{text-align:center}
   <div><b>원본 시트</b><input id="l-sheet" readonly><button onclick="open_('l-sheet')">열기</button></div>
 </div></div>
 
-<div class="card"><h2>진행 단계 <span class="note" style="margin:0">콘솔에서 1~5 키(6 행운권 · 7 참가자 소개)로도 바꿀 수 있습니다</span></h2>
+<div class="card"><h2>진행 단계 <span class="note" style="margin:0">콘솔에서 0~5 키(6 행운권 · 7 참가자 소개 · 8 타이틀 · 9 투표 안내)로도 바꿀 수 있습니다</span></h2>
   <div class="phases" id="phases"></div>
+  <div class="row" style="margin-top:10px"><b>콘솔 화면</b><button onclick="toggleV('TITLE')" id="tbtn">콘솔에 타이틀 화면 열기</button><button onclick="toggleV('GUIDE')" id="gbtn">콘솔에 투표 안내 열기</button><span class="note" style="margin:0">언제든 열고 닫을 수 있습니다(단계를 바꾸면 자동으로 닫힘)</span></div>
   <div class="row" style="margin-top:10px"><b>콘솔 진행 단축키</b> <span id="klstate"></span> <button onclick="setKeyLock(false)">허용</button><button class="dan" onclick="setKeyLock(true)">🔒 잠금</button><span class="note" style="margin:0">잠그면 콘솔의 1~6·Enter·+·r 키와 하단 버튼이 막힙니다(복면 공개의 ←→·Space, 소리 키는 그대로)</span></div>
-  <p class="note">대기: 투표지 미리 작성 가능 · 투표 시작: 최종 확정 접수 · 마감: 접수 잠금 · 복면 공개: 추측 보드 · 결과 발표: 성탄가왕 발표</p>
+  <p class="note">준비: 콘솔에 메인 타이틀 · 대기: 투표지 미리 작성 가능 · 투표 시작: 최종 확정 접수 · 마감: 접수 잠금 · 복면 공개: 기호 순 한 팀씩 공개 · 결과 발표: 준우승 → 성탄가왕 순서로 발표</p>
 </div>
 
 <div class="card"><h2>🎬 무대 진행 (팀별 단계) <span><button onclick="toggleIntro()" id="ibtn">콘솔에 참가자 소개 열기</button></span></h2>
   <div class="row"><button class="pri" id="stnext" onclick="stageNext()">▶ 다음 단계</button><span id="stnexttxt" class="note" style="margin:0"></span><button onclick="stageReset()">처음으로</button></div>
   <div id="stlist" class="stlist"></div>
-  <p class="note">‘다음 단계’를 누를 때마다 <b>다음 팀 무대 시작 → 그 팀 공연 완료 → 다음 팀 무대 시작…</b> 순서로 진행됩니다. 공연이 시작된 팀은 콘솔·휴대폰에서 ‘무대 후’ 사진으로 바뀌고, 콘솔 대기 화면에 <b>NOW ON STAGE</b>로 소개됩니다.</p>
+  <p class="note">‘다음 단계’를 누를 때마다 <b>다음 팀 소개 → 공연 시작 → 공연 완료 → 다음 팀 소개…</b> 순서로 진행됩니다. <b>소개</b>: 무대를 준비하는 동안 콘솔에 그 팀의 선거 포스터(팀·곡 정보)가 전체 화면으로 나옵니다. <b>공연 중</b>: 콘솔·휴대폰이 ‘무대 후’ 사진으로 바뀌고 <b>NOW ON STAGE</b>로 표시됩니다.</p>
 </div>
 
 <div class="card"><h2>⏱ 투표 타이머</h2>
@@ -88,6 +89,17 @@ td.c input{text-align:center}
   <span class="big" id="tm-left">-:--</span></div>
   <div class="row" style="margin-top:8px"><button class="pri" onclick="tmr('start')">▶ 시작</button><button onclick="tmr('pause')">⏸ 일시정지</button><button onclick="tmr('restart')">⟲ 처음부터 다시 시작</button><button onclick="tmr('reset')">↺ 처음으로(정지)</button></div>
   <p class="note">‘투표 시작’ 단계로 바꾸면 타이머가 자동으로 시작됩니다. 시간이 끝나도 투표는 자동으로 닫히지 않으니 ‘마감’을 눌러 주세요. 남은 시간은 콘솔과 관객 휴대폰에 함께 표시됩니다.</p>
+</div>
+
+<div class="card" id="revcard"><h2>🎭 복면 공개 (4단계에서 사용)</h2>
+  <div class="row"><button class="pri" onclick="rev('next')">▶ 다음 (팀 선택 → 공개)</button><button onclick="rev('board')">전체 보기</button><button class="dan" onclick="if(confirm('공개 기록을 처음으로 되돌릴까요?'))rev('reset')">처음으로</button><span id="revtxt" class="note" style="margin:0"></span></div>
+  <div id="revlist" class="stlist"></div>
+  <p class="note">‘다음’을 누르면 <b>기호 1번 팀 확대 → 정체 공개 → 기호 2번 팀 확대 → 공개…</b> 순서로 진행됩니다. 콘솔의 Space(또는 →·Enter)와 같습니다.</p>
+</div>
+
+<div class="card" id="rescard"><h2>🏆 결과 발표 (5단계에서 사용)</h2>
+  <div class="row"><button onclick="rstep(0)" id="rs0">① 집계 화면</button><button onclick="rstep(1)" id="rs1">② 준우승 발표</button><button class="pri" onclick="rstep(2)" id="rs2">③ 성탄가왕 발표</button><span id="restxt" class="note" style="margin:0"></span></div>
+  <p class="note">콘솔에서 <b>Enter</b>를 누르면 다음 순서로 넘어갑니다(우승 발표는 한 번 더 확인).</p>
 </div>
 
 <div class="card"><h2>🖼 팀별 프로필 이미지</h2>
@@ -98,8 +110,9 @@ td.c input{text-align:center}
 <div class="card"><h2>현황 <span><button onclick="backup()">시트에 기록 백업</button> <button onclick="load()">새로고침</button></span></h2>
   <div class="stats">
     <div class="stat"><b id="s-issued">0</b><span>발급한 투표번호</span></div>
+    <div class="stat"><b id="s-scan">0</b><span>유권자(접속한 번호)</span></div>
     <div class="stat"><b id="s-voted">0</b><span>유효표(확정)</span></div>
-    <div class="stat"><b id="s-rate">0%</b><span>참여율</span></div>
+    <div class="stat"><b id="s-rate">0%</b><span>투표율(유효표÷유권자)</span></div>
     <div class="stat"><b id="s-phase">-</b><span>현재 단계</span></div>
   </div>
 </div>
@@ -129,7 +142,7 @@ td.c input{text-align:center}
 </div>
 
 <div class="card"><h2>경연팀 <button class="pri" onclick="saveTeams()">저장</button></h2>
-  <table><thead><tr><th style="width:56px">팀</th><th style="width:130px">코드명</th><th>곡</th><th>힌트(얼굴·사적 정보 제외)</th><th style="width:52px">부</th><th style="width:150px">정체(정답·비공개)</th><th style="width:44px">사용</th><th style="width:36px"></th></tr></thead><tbody id="teams"></tbody></table>
+  <table><thead><tr><th style="width:56px">팀</th><th style="width:130px">코드명</th><th>곡</th><th>힌트(얼굴·사적 정보 제외)</th><th style="width:52px">부</th><th style="width:52px">인원</th><th style="width:150px">정체(정답·비공개)</th><th style="width:44px">사용</th><th style="width:36px"></th></tr></thead><tbody id="teams"></tbody></table>
   <div class="row" style="margin-top:10px"><button onclick="addTeam()">+ 팀 추가</button><span class="note" style="margin:0">정체는 콘솔 ‘복면 공개’에서 Space 키를 눌렀을 때만 표시되고, 맞힌 관객 수 계산에 쓰입니다. 여러 명이면 쉼표로 구분.</span></div>
 </div>
 
@@ -174,22 +187,22 @@ function fail(e){ var m=(e&&e.message||String(e)); if(m.indexOf('권한')>=0) m=
 function cp(id){ $(id).select(); document.execCommand('copy'); msg('복사했습니다'); }
 function open_(id){ window.open($(id).value,'_blank'); }
 $('l-vote').value=BOOT.url; $('l-console').value=BOOT.base+'console.html?key='+BOOT.key; $('l-cards').value=BOOT.base+'cards.html?key='+BOOT.key;
-var PH=[['READY','1 대기'],['OPEN','2 투표 시작'],['CLOSED','3 마감'],['REVEAL','4 복면 공개'],['RESULT','5 결과 발표']];
+var PH=[['PREP','0 준비'],['READY','1 대기'],['OPEN','2 투표 시작'],['CLOSED','3 마감'],['REVEAL','4 복면 공개'],['RESULT','5 결과 발표']];
 function load(){ google.script.run.withSuccessHandler(function(d){ D=d; render(); }).withFailureHandler(fail).getAdminData(BOOT.key); }
 function render(){
   $('l-sheet').value=D.sheetUrl; $('title').value=D.title;
   $('klstate').innerHTML = D.keyLock ? '<b class="warn">잠김</b>' : '<b style="color:var(--green)">허용</b>';
   $('phases').innerHTML=PH.map(function(p){ return '<button class="'+(D.phase===p[0]?'on':'')+'" onclick="phase(\''+p[0]+'\')">'+p[1]+'</button>'; }).join('');
-  $('s-issued').textContent=D.issued; $('s-voted').textContent=D.voted; $('s-rate').textContent=(D.issued?Math.round(D.voted/D.issued*100):0)+'%';
-  $('s-phase').textContent={READY:'대기',OPEN:'투표 중',CLOSED:'마감',REVEAL:'복면 공개',RESULT:'결과 발표'}[D.phase];
+  $('s-issued').textContent=D.issued; $('s-voted').textContent=D.voted; var base=Math.max(D.scanned||0,D.voted); $('s-scan').textContent=D.scanned||0; $('s-rate').textContent=(base?Math.round(D.voted/base*100):0)+'%';
+  $('s-phase').textContent={PREP:'준비',READY:'대기',OPEN:'투표 중',CLOSED:'마감',REVEAL:'복면 공개',RESULT:'결과 발표'}[D.phase];
   var max=1; D.teams.forEach(function(t){ max=Math.max(max, D.tally[t.code]||0); });
   var sum=0; D.teams.forEach(function(t){ sum+=D.tally[t.code]||0; });
   $('tally').innerHTML='<table class="tally">'+D.teams.filter(function(t){return t.active;}).map(function(t){ var n=D.tally[t.code]||0;
     return '<tr><td style="width:180px"><b>'+esc(t.code)+'</b> '+esc(t.name)+'</td><td><div class="bar" style="width:'+(n/max*100)+'%"></div></td><td style="width:70px;text-align:right"><b>'+n+'</b>표</td></tr>'; }).join('')+
     '<tr><td><b>합계</b></td><td class="note">유효표 '+D.voted+'표와 일치해야 합니다</td><td style="text-align:right"><b>'+sum+'</b>표</td></tr></table>'+
-    '<p style="margin-top:8px">현재 최다 득표: <b>'+(D.winners.map(function(w){return w.code+' '+esc(w.name);}).join(', ')||'-')+'</b></p>';
+    '<p style="margin-top:8px">현재 최다 득표: <b>'+(D.winners.map(function(w){return w.code+' '+esc(w.name);}).join(', ')||'-')+'</b> · 준우승: <b>'+((D.runners||[]).map(function(w){return w.code+' '+esc(w.name);}).join(', ')||'-')+'</b></p>';
   if (!TEAMS_DRAWN || D._fresh){ $('teams').innerHTML=D.teams.map(rowHtml).join(''); TEAMS_DRAWN=true; }
-  renderLucky(); renderGB(); renderStage(); renderTimer(); renderImgs();
+  renderLucky(); renderGB(); renderStage(); renderTimer(); renderImgs(); renderRev();
 }
 function renderLucky(){
   var c=D.luckyCfg, l=D.lucky;
@@ -217,7 +230,7 @@ function accept(b){
   if(!confirm('“'+v+'” 을(를) '+code+'팀 정답으로 인정할까요?')) return;
   var tr=Array.prototype.filter.call(document.querySelectorAll('#teams tr'), function(tr){ return tr.querySelector('input').value.trim().toUpperCase()===code; })[0];
   if(!tr){ msg('팀을 찾지 못했습니다'); return; }
-  var a=tr.querySelectorAll('input')[5]; a.value = a.value.trim() ? a.value.trim()+', '+v : v;
+  var a=tr.querySelectorAll('input')[6]; a.value = a.value.trim() ? a.value.trim()+', '+v : v;
   saveTeams();
 }
 function adminDraw(mode){
@@ -235,13 +248,14 @@ function setKeyLock(v){ google.script.run.withSuccessHandler(function(){ msg(v?'
 var IMGPREV={};
 function tcol(){ return D.teams.filter(function(t){return t.active;}); }
 function renderStage(){
-  var st=D.stage||{}, ts=tcol(), names=['무대 전','공연 중','공연 완료'];
+  var st=D.stage||{}, ts=tcol(), names=['무대 전','소개','공연 중','공연 완료'];
   $('ibtn').textContent = D.view==='INTRO' ? '콘솔 참가자 소개 닫기' : '콘솔에 참가자 소개 열기';
-  var on=ts.filter(function(t){return st[t.code]===1;})[0], nx=ts.filter(function(t){return !st[t.code];})[0];
-  $('stnexttxt').textContent = on ? '→ 기호 '+(ts.indexOf(on)+1)+' '+on.name+' 공연 완료' : nx ? '→ 기호 '+(ts.indexOf(nx)+1)+' '+nx.name+' 무대 시작' : '모든 팀 공연 완료';
+  var it=ts.filter(function(t){return st[t.code]===1;})[0], on=ts.filter(function(t){return st[t.code]===2;})[0], nx=ts.filter(function(t){return !st[t.code];})[0];
+  $('stnexttxt').textContent = it ? '→ 기호 '+(ts.indexOf(it)+1)+' '+it.name+' 공연 시작' : on ? '→ 기호 '+(ts.indexOf(on)+1)+' '+on.name+' 공연 완료' : nx ? '→ 기호 '+(ts.indexOf(nx)+1)+' '+nx.name+' 소개(포스터)' : '모든 팀 공연 완료';
+  on = on || it;
   $('stnext').disabled = !on && !nx;
   $('stlist').innerHTML = ts.map(function(t,i){ var v=st[t.code]||0;
-    return '<div class="r'+(v===1?' on':'')+'"><b class="g">기호 '+(i+1)+'</b><span><b>'+esc(t.name)+'</b> <span class="note">'+esc(t.song)+'</span></span><span class="seg">'+names.map(function(n,k){ return '<button class="'+(v===k?'on':'')+'" onclick="stageSet(\''+esc(t.code)+'\','+k+')">'+n+'</button>'; }).join('')+'</span></div>'; }).join('');
+    return '<div class="r'+(v===1||v===2?' on':'')+'"><b class="g">기호 '+(i+1)+'</b><span><b>'+esc(t.name)+'</b> <span class="note">'+esc(t.song)+'</span></span><span class="seg">'+names.map(function(n,k){ return '<button class="'+(v===k?'on':'')+'" onclick="stageSet(\''+esc(t.code)+'\','+k+')">'+n+'</button>'; }).join('')+'</span></div>'; }).join('');
 }
 function stageNext(){ google.script.run.withSuccessHandler(function(){ msg('다음 단계로 진행했습니다'); load(); }).withFailureHandler(fail).setStage(BOOT.key,'next'); }
 function stageSet(c,v){ google.script.run.withSuccessHandler(function(){ load(); }).withFailureHandler(fail).setStage(BOOT.key,'set',c,v); }
@@ -279,13 +293,29 @@ function delImg(code, slot){ if(!confirm('이 이미지를 삭제할까요?')) r
 function saveLucky(){ google.script.run.withSuccessHandler(function(){ msg('행운권 설정을 저장했습니다'); load(); }).withFailureHandler(fail).setLuckyConfig(BOOT.key,{n:$('lk-n').value,min:$('lk-min').value,place:$('lk-place').value}); }
 function claim(c,v){ google.script.run.withSuccessHandler(function(){ msg(v?c+' 수령 확인':c+' 수령 취소'); load(); }).withFailureHandler(fail).setLuckyClaim(BOOT.key,c,v); }
 function resetLucky(){ if(!confirm('추첨 결과를 지울까요? (휴대폰 당첨 표시도 사라집니다)'))return; google.script.run.withSuccessHandler(function(){ msg('추첨 결과를 지웠습니다'); $('lk-rc').value=''; load(); }).withFailureHandler(fail).resetLucky(BOOT.key,$('lk-rc').value.trim()); }
+function toggleV(v){ google.script.run.withSuccessHandler(function(){ load(); }).withFailureHandler(fail).setView(BOOT.key, D.view===v?'':v); }
+function rev(a,c){ if(D.phase!=='REVEAL'){ msg('‘4 복면 공개’ 단계에서 사용할 수 있습니다'); return; } google.script.run.withSuccessHandler(function(){ load(); }).withFailureHandler(fail).setReveal(BOOT.key,a,c||''); }
+function rstep(n){ if(D.phase!=='RESULT'){ msg('‘5 결과 발표’ 단계에서 사용할 수 있습니다'); return; } if(n===2&&!confirm('성탄가왕(우승)을 발표할까요?')) return; google.script.run.withSuccessHandler(function(){ load(); }).withFailureHandler(fail).setResultStep(BOOT.key,n); }
+function renderRev(){
+  $('tbtn').textContent = D.view==='TITLE' ? '콘솔 타이틀 화면 닫기' : '콘솔에 타이틀 화면 열기';
+  $('gbtn').textContent = D.view==='GUIDE' ? '콘솔 투표 안내 닫기' : '콘솔에 투표 안내 열기';
+  $('tbtn').className = D.view==='TITLE'?'pri':''; $('gbtn').className = D.view==='GUIDE'?'pri':'';
+  var ts=tcol(), rv=D.revealed||[], fc=D.focus||'';
+  $('revcard').style.opacity = D.phase==='REVEAL'?1:.55; $('rescard').style.opacity = D.phase==='RESULT'?1:.55;
+  var nxt = fc && rv.indexOf(fc)<0 ? fc+'팀 정체 공개' : (ts.filter(function(t){return rv.indexOf(t.code)<0;})[0] ? '기호 '+(ts.indexOf(ts.filter(function(t){return rv.indexOf(t.code)<0;})[0])+1)+' 팀 확대' : '모두 공개됨');
+  $('revtxt').textContent='공개 '+rv.length+' / '+ts.length+' · 다음: '+nxt;
+  $('revlist').innerHTML=ts.map(function(t,i){ var on=rv.indexOf(t.code)>=0;
+    return '<div class="r'+(fc===t.code?' on':'')+'"><b class="g">기호 '+(i+1)+'</b><span><b>'+esc(t.name)+'</b> '+(on?'<span style="color:var(--green)">✓ 공개됨</span>':'<span class="note">미공개</span>')+(fc===t.code?' <b class="warn">◀ 화면에 확대 중</b>':'')+'</span><span class="seg"><button onclick="rev(\'focus\',\''+esc(t.code)+'\')">확대</button><button onclick="rev(\'reveal\',\''+esc(t.code)+'\')">공개</button><button onclick="rev(\'hide\',\''+esc(t.code)+'\')">숨기기</button></span></div>'; }).join('');
+  var r=D.rstep||0; [0,1,2].forEach(function(k){ $('rs'+k).style.outline = (D.phase==='RESULT'&&r===k)?'3px solid var(--gold,#e0a800)':''; });
+  $('restxt').textContent = D.phase==='RESULT' ? ['집계 화면 표시 중','준우승 발표 중','성탄가왕 발표 완료'][r] : '';
+}
 function toggleView(){ google.script.run.withSuccessHandler(function(){ load(); }).withFailureHandler(fail).setView(BOOT.key, D.view==='LUCKY'?'':'LUCKY'); }
 function backup(){ google.script.run.withSuccessHandler(function(r){ msg('시트에 '+r.rows+'건 백업했습니다'); }).withFailureHandler(fail).exportVotes(BOOT.key); }
-function rowHtml(t){ return '<tr><td class="c"><input value="'+esc(t.code)+'" maxlength="2"></td><td><input value="'+esc(t.name)+'"></td><td><input value="'+esc(t.song)+'"></td><td><input value="'+esc(t.hint)+'"></td><td class="c"><input value="'+esc(t.part)+'"></td><td><input value="'+esc(t.answer)+'"></td><td class="c"><input type="checkbox" '+(t.active?'checked':'')+'></td><td><button onclick="this.closest(\'tr\').remove()">✕</button></td></tr>'; }
-function addTeam(){ $('teams').insertAdjacentHTML('beforeend', rowHtml({code:'',name:'',song:'',hint:'',part:2,answer:'',active:true})); }
+function rowHtml(t){ return '<tr><td class="c"><input value="'+esc(t.code)+'" maxlength="2"></td><td><input value="'+esc(t.name)+'"></td><td><input value="'+esc(t.song)+'"></td><td><input value="'+esc(t.hint)+'"></td><td class="c"><input value="'+esc(t.part)+'"></td><td class="c"><input type="number" min="1" max="10" value="'+esc(t.members||1)+'"></td><td><input value="'+esc(t.answer)+'"></td><td class="c"><input type="checkbox" '+(t.active?'checked':'')+'></td><td><button onclick="this.closest(\'tr\').remove()">✕</button></td></tr>'; }
+function addTeam(){ $('teams').insertAdjacentHTML('beforeend', rowHtml({code:'',name:'',song:'',hint:'',part:2,members:1,answer:'',active:true})); }
 function saveTeams(){
   var rows=Array.prototype.map.call(document.querySelectorAll('#teams tr'), function(tr){ var i=tr.querySelectorAll('input');
-    return {code:i[0].value,name:i[1].value,song:i[2].value,hint:i[3].value,part:i[4].value,answer:i[5].value,active:i[6].checked}; });
+    return {code:i[0].value,name:i[1].value,song:i[2].value,hint:i[3].value,part:i[4].value,members:i[5].value,answer:i[6].value,active:i[7].checked}; });
   google.script.run.withSuccessHandler(function(){ msg('팀 정보를 저장했습니다'); TEAMS_DRAWN=false; load(); }).withFailureHandler(fail).saveTeams(BOOT.key, rows);
 }
 function phase(p){ if(p==='RESULT'&&!confirm('결과를 발표할까요?'))return; google.script.run.withSuccessHandler(function(){ msg('단계 전환 완료'); load(); }).withFailureHandler(fail).setPhase(BOOT.key,p); }
