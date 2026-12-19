@@ -669,7 +669,7 @@ function update(sc){
   } else if (sc==='LUCKY'){ renderLucky(); setLT('행운권 추첨', '정체를 맞힌 관객 중 추첨 · 당첨되면 <b>휴대폰에도 알림</b>이 떠요 · 🎁 '+esc((s.luckyCfg||{}).place||'무대 앞 지원석'));
   } else if (sc==='INTRO'){ introSync();
   } else if (sc==='TITLE'){ setLT('ON AIR', '<b>2026 복면 성탄가왕</b> · 예수님의 생일 파티에 오신 여러분을 환영합니다');
-  } else if (sc==='GUIDE'){ setLT('투표 안내', '휴대폰 카메라로 QR을 찍기만 하면 됩니다 · 어려우시면 <b>지원석</b>에서 도와드려요');
+  } else if (sc==='GUIDE'){ setLT('투표 안내', '휴대폰 카메라로 QR을 찍기만 하면 됩니다 · 어려우시면 <b>손을 들어주세요</b> · 도와드릴게요');
   } else if (sc.indexOf('POSTER')===0){ var it=introTeam(); if(it) setLT('다음 무대', '<b>기호 '+giho(it.code)+' · '+esc(it.name)+'</b>'+(it.song?' ♪ '+esc(it.song):'')+' · 잠시 후 공연이 시작됩니다'); }
 }
 
@@ -1011,7 +1011,7 @@ function guideStart(){ party.length=0;
   GD.i=0; GD.paused=false;
   $('guidebox').innerHTML='<div class="gsteps" id="gsteps">'+GSTEPS.map(function(g,i){ return '<div class="st" data-i="'+i+'"><i>'+g[0]+'</i><div><b>'+(i+1)+'. '+g[1]+'</b><span>'+g[2]+'</span></div></div>'; }).join('')+'</div>'+
     '<div class="gphone"><iframe id="gframe" src="index.html?demo=1"></iframe></div>'+
-    '<div class="gright"><div class="qrbox"><canvas id="gq" class="gq"></canvas><div class="qrcap">지금 바로 찍어 보세요!</div></div><h3>어렵지 않아요!</h3><p>카메라로 찍고 → 링크 누르고 →<br>팀을 골라 두면 끝</p><div class="help">🙋 도움이 필요하면 지원석으로</div></div>';
+    '<div class="gright"><div class="qrbox"><canvas id="gq" class="gq"></canvas><div class="qrcap">지금 바로 찍어 보세요!</div></div><h3>어렵지 않아요!</h3><p>카메라로 찍고 → 링크 누르고 →<br>팀을 골라 두면 끝</p><div class="help">🙋 도움이 필요하면 손을 들어주세요</div></div>';
   drawQR($('gq'), BOOT.url);
   $('gframe').onload=function(){ guideStep(GD.i, true); };
   guideStep(0, true);
