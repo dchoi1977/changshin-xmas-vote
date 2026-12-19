@@ -185,6 +185,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:2vw}
 .flip.open .mos .mi{animation:mipop .6s cubic-bezier(.2,1.5,.4,1) both}
 @keyframes mipop{0%{transform:scale(.6);opacity:0;filter:brightness(3)}100%{transform:none;opacity:1;filter:none}}
 .flip .bk.multi .tag2{display:none}
+.mos.narrow{gap:.4vh}.mos.narrow .mi span{display:none}.mos.narrow .mi img{object-position:50% 25%}
 .gcard .mos .mi span{font-size:1.6vh;padding:1.6vh .3vw .5vh}.gcard .mos .mi span:before{content:""}
 .wcard .wph.multi{width:auto;min-width:36vh;max-width:62vh}.wcard .mos .mi span{font-size:2.3vh}
 @keyframes shake{0%{transform:translate(.4vh,0) rotate(1.5deg)}50%{transform:translate(-.4vh,.2vh) rotate(-1.5deg)}100%{transform:translate(.2vh,-.2vh) rotate(1deg)}}
@@ -521,14 +522,16 @@ function memberList(code){
   return out;
 }
 function mosCols(n){ return n<=1?1 : n===2?2 : n===3?3 : n===4?2 : n<=6?3 : n<=9?3 : 4; }
-function membersPh(code){
+function membersPh(code, narrow){
   var L=memberList(code);
   if (L.length<2) return null;
-  var c=mosCols(L.length), rows=Math.ceil(L.length/c), mif=Math.max(1.9, 3.2-(rows-1)*.5-(c-2)*.3);
+  var c=narrow ? (L.length<=3?1:2) : mosCols(L.length), rows=Math.ceil(L.length/c), mif=Math.max(1.9, 3.2-(rows-1)*.5-(c-2)*.3);
   return '<div class="ph mos c'+c+'" style="--c:'+col(code)+';--mif:'+mif+'vh;grid-template-rows:repeat('+rows+',1fr)">'+L.map(function(x,i){
     return '<div class="mi" style="animation-delay:'+(.9+i*.25)+'s">'+(x.img?'<img src="'+x.img+'" alt="">':'<div class="mi0">🎭</div>')+(x.name?'<span>'+esc(x.name)+'</span>':'')+'</div>'; }).join('')+'</div>';
 }
 function bestPh(code){ return membersPh(code) || ph(code,'best'); }
+/* 세로로 좁은 카드(개표 현황 등)용: 구성원 사진을 위아래로 쌓고 이름표는 숨김 */
+function bestPhNarrow(code){ var m=membersPh(code, true); return m ? m.replace('class="ph mos','class="ph mos narrow') : ph(code,'best'); }
 function ansText(g){ return (g&&g.names&&g.names.length? g.names.join(' · ') : String((g&&g.answer)||'').replace(/·/g,' · ')); }
 var DB=null;
 try{ var rq=indexedDB.open('mvote_console',1); rq.onupgradeneeded=function(){ rq.result.createObjectStore('img'); }; rq.onsuccess=function(){ DB=rq.result; }; }catch(e){}
@@ -748,7 +751,7 @@ function renderNow(sc){
 }
 var STRIPKEY='';
 function candHtml(t, i, slot){
-  return '<div class="cand'+(stg(t.code)===2&&SCENE==='READY'?' live':'')+'" style="--c:'+col(t.code)+';animation-delay:'+(i*0.08)+'s">'+ph(t.code, slot||'stage')+'<div class="no">기호 '+giho(t.code)+'</div>'+(stg(t.code)===2&&SCENE==='READY'?'<div class="onair">ON STAGE</div>':'')+'<div class="ov"><h4>'+esc(t.name)+'</h4><p>♪ '+esc(t.song||'')+'</p></div></div>';
+  return '<div class="cand'+(stg(t.code)===2&&SCENE==='READY'?' live':'')+'" style="--c:'+col(t.code)+';animation-delay:'+(i*0.08)+'s">'+(slot==='best'?bestPhNarrow(t.code):ph(t.code, slot||'stage'))+'<div class="no">기호 '+giho(t.code)+'</div>'+(stg(t.code)===2&&SCENE==='READY'?'<div class="onair">ON STAGE</div>':'')+'<div class="ov"><h4>'+esc(t.name)+'</h4><p>♪ '+esc(t.song||'')+'</p></div></div>';
 }
 function renderStrip(){
   var t=ST.teams||[], key=t.map(function(x){return x.code+x.name+x.song+stg(x.code);}).join('|')+JSON.stringify(IMGV);
