@@ -47,7 +47,11 @@ body.dim #dim{opacity:1}
 .stage{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;padding:2.6vh 3.4vw 10.6vh}
 header{display:flex;align-items:center;justify-content:space-between;gap:2vw}
 .logo{display:flex;align-items:center;gap:1vw;font-weight:900;font-size:2.9vh;text-shadow:0 .3vh 1.5vh rgba(0,0,0,.5)}
-.logo .m{font-size:4.6vh;filter:drop-shadow(0 0 1.5vh rgba(242,195,91,.5))}
+.logo .lm{height:5.6vh;width:auto;display:block;filter:drop-shadow(0 .4vh 1.2vh rgba(0,0,0,.55))}
+.logo #ttl{font-size:2.3vh;font-weight:800;color:#dbe4ee;padding-left:1vw;border-left:.25vh solid rgba(255,255,255,.25)}
+.tlogoimg{position:relative;width:min(80vw,128vh);height:auto;filter:drop-shadow(0 1vh 4vh rgba(0,0,0,.6));animation:tmIn 1.3s cubic-bezier(.2,1.4,.4,1) both}
+.tlwrap{position:relative;display:inline-block;margin-top:-2vh}
+.tlwrap .tshine{-webkit-mask:url(img/logo.webp) center/contain no-repeat;mask:url(img/logo.webp) center/contain no-repeat}
 .logo b{color:var(--gold)}
 .hr{display:flex;align-items:center;gap:1vw}
 .clock{font-size:2.3vh;font-weight:800;color:var(--mute);font-variant-numeric:tabular-nums;letter-spacing:1px;padding:.7vh 1vw;border:1px solid var(--line);border-radius:.8vh;background:rgba(0,0,0,.25)}
@@ -414,7 +418,7 @@ body.black #dim{opacity:1;background:radial-gradient(ellipse 30% 40% at 50% 50%,
 <canvas id="fx"></canvas>
 <div class="stage">
   <header>
-    <div class="logo"><span class="m">🎭</span><span id="ttl">2026 창신교회 <b>복면성탄가왕</b></span></div>
+    <div class="logo"><img class="lm" src="img/logo_mark.webp" alt="복면 성탄가왕 2026"><span id="ttl">창신교회 성탄 축제</span></div>
     <div class="hr"><span class="clock" id="clock"></span><div id="pill" class="pill"><i></i><span id="pilltxt">투표 준비</span></div></div>
   </header>
 
@@ -651,7 +655,7 @@ function sceneOf(s){
 }
 function render(){
   var s=ST, p=s.phase, sc=sceneOf(s);
-  $('ttl').innerHTML = esc(s.title).replace('복면성탄가왕','<b>복면성탄가왕</b>').replace('복면 성탄가왕','<b>복면 성탄가왕</b>');
+  $('ttl').textContent = String(s.title||'').replace(/2026|복면\s?성탄가왕/g,'').trim() || '창신교회 성탄 축제';
   $('pilltxt').textContent = {READY:'투표 준비',OPEN:'LIVE 투표 중',CLOSED:'투표 마감',REVEAL:'복면 공개',RESULT:'개표 방송',LUCKY:'행운권 추첨',INTRO:'참가자 소개',TITLE:'ON AIR',GUIDE:'투표 안내',POSTER:'무대 소개'}[sc.split(':')[0]];
   $('pill').className = 'pill'+(p==='OPEN'?' live':'');
   Array.prototype.forEach.call(document.querySelectorAll('#ctl [data-p]'), function(b){ b.classList.toggle('on', b.getAttribute('data-p')===p && sc===p); });
@@ -1018,8 +1022,8 @@ function introKey(d){ if (SCENE!=='INTRO') return false; var n=(ST.teams||[]).le
 
 /* ═══ 메인 타이틀 ═══ */
 function titleShow(){
-  $('titlebox').innerHTML='<div class="tring"></div><div class="tmask">🎭</div><div class="tlogo"><span class="t1">복면</span><span class="t2"><span>성</span><span>탄</span><span>가</span><span>왕</span></span><div class="tshine"></div></div>'+
-    '<div class="tyear">2026</div><div class="tsub">예수님의 생일 파티 · 창신교회 성탄 축제</div><div class="tdate">2026. 12. 20 주일 · 본당</div><div class="tsoon">CHRISTMAS MASKED SINGER</div>';
+  $('titlebox').innerHTML='<div class="tring"></div><div class="tlwrap"><img class="tlogoimg" src="img/logo.webp" alt="복면 성탄가왕 2026"><div class="tshine"></div></div>'+
+    '<div class="tsub">예수님의 생일 파티 · 창신교회 성탄 축제</div><div class="tdate">2026. 12. 20 주일 · 본당</div><div class="tsoon">CHRISTMAS MASKED SINGER</div>';
   $('rays').classList.add('on');
   setTimeout(function(){ if(SCENE==='TITLE'){ SFX.stab(); flash(); burst(160); } }, 1300);
 }

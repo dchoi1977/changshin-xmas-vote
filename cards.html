@@ -71,7 +71,7 @@ function card(c, i){
   var col=i%COLS, row=Math.floor(i/COLS), pos='left:'+(LEFT+col*(W+GAP)).toFixed(2)+'mm;top:'+(TOP+row*H).toFixed(2)+'mm';
   if(!c) return '<div class="c empty" style="'+pos+'"></div>';
   var q=qrcode(0,'M'); q.addData(BOOT.url+'?code='+c); q.make();
-  return '<div class="c" style="'+pos+'"><div class="qr">'+q.createSvgTag({cellSize:2,margin:0,scalable:true})+'</div><div class="t"><div class="k">2026 창신교회 복면성탄가왕</div><div class="h">관객 투표 번호</div><div class="code">'+c+'</div><div class="s">QR을 찍으면 번호가 자동 입력돼요<br>1인 1표 · 한 번만 사용 · 행운권 추첨 번호</div></div></div>';
+  return '<div class="c" style="'+pos+'"><div class="qr">'+q.createSvgTag({cellSize:2,margin:0,scalable:true})+'</div><div class="t"><div class="k"><img src="img/logo_ink_mark.png" alt="복면 성탄가왕 2026" style="height:6.2mm;width:auto;vertical-align:middle;margin-right:1.2mm">창신교회</div><div class="h">관객 투표 번호</div><div class="code">'+c+'</div><div class="s">QR을 찍으면 번호가 자동 입력돼요<br>1인 1표 · 한 번만 사용 · 행운권 추첨 번호</div></div></div>';
 }
 function render(){
   var skip=Math.min(Math.max((parseInt(document.getElementById('skip').value,10)||1)-1,0),13);
