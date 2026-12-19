@@ -516,7 +516,7 @@ function imgChanged(){ STRIPKEY=''; lastFocus=null; if(!ST||busy) return;
   if (SCENE==='READY'||SCENE==='OPEN') renderStrip(); else if (SCENE==='REVEAL') renderReveal(true); else if (SCENE==='INTRO') introShow(INTRO.i,true); else if (SCENE==='RESULT' && !RES.counting && RES.step>=1) resultStep(RES.step, false); }
 
 /* ═══ 효과음 (Web Audio 합성) ═══ */
-var AC=null, MASTER=null, NOISE=null, MUTED=false, VOL=0.85;
+var AC=null, MASTER=null, NOISE=null, MUTED=false, VOL=0.85; var SNDT=null;
 try{ var sv=JSON.parse(localStorage.getItem('console_snd')||'{}'); if(sv.v!=null) VOL=sv.v; if(sv.m) MUTED=true; }catch(e){}
 function audioInit(){
   try{
@@ -621,6 +621,7 @@ function render(){
   Array.prototype.forEach.call(document.querySelectorAll('#ctl [data-p]'), function(b){ b.classList.toggle('on', b.getAttribute('data-p')===p && sc===p); });
   $('lk').classList.toggle('on', sc==='LUCKY'); $('it').classList.toggle('on', sc==='INTRO'); $('tt').classList.toggle('on', s.view==='TITLE'); $('gd').classList.toggle('on', sc==='GUIDE');
   $('lockmark').style.display = s.keyLock ? 'inline-flex' : 'none';
+  if (s.sound && s.sound.t && s.sound.t!==SNDT){ var first=SNDT===null; SNDT=s.sound.t; if (MUTED===s.sound.on){ MUTED=!s.sound.on; saveSnd(); sndUI(); if(!first){ toast(MUTED?'🔇 관리자가 효과음을 껐습니다':'🔊 관리자가 효과음을 켰습니다'); if(!MUTED) SFX.ding(); } } }
   syncImages(s.imgs);
   if (sc!==SCENE){
     var prev=SCENE; SCENE=sc;

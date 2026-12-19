@@ -75,6 +75,7 @@ td.c input{text-align:center}
   <div class="phases" id="phases"></div>
   <div class="row" style="margin-top:10px"><b>콘솔 화면</b><button onclick="toggleV('TITLE')" id="tbtn">콘솔에 타이틀 화면 열기</button><button onclick="toggleV('GUIDE')" id="gbtn">콘솔에 투표 안내 열기</button><span class="note" style="margin:0">언제든 열고 닫을 수 있습니다(단계를 바꾸면 자동으로 닫힘)</span></div>
   <div class="row" style="margin-top:10px"><b>콘솔 진행 단축키</b> <span id="klstate"></span> <button onclick="setKeyLock(false)">허용</button><button class="dan" onclick="setKeyLock(true)">🔒 잠금</button><span class="note" style="margin:0">잠그면 콘솔의 1~6·Enter·+·r 키와 하단 버튼이 막힙니다(복면 공개의 ←→·Space, 소리 키는 그대로)</span></div>
+  <div class="row" style="margin-top:8px"><b>콘솔 효과음</b> <span id="sndstate"></span> <button onclick="setSound(true)">🔊 켜기</button><button class="dan" onclick="setSound(false)">🔇 끄기</button><span class="note" style="margin:0">몇 초 안에 콘솔에 반영됩니다. 콘솔 화면은 처음 한 번 클릭해야 소리가 날 수 있습니다(브라우저 정책)</span></div>
   <p class="note">준비: 콘솔에 메인 타이틀 · 대기: 투표지 미리 작성 가능 · 투표 시작: 최종 확정 접수 · 마감: 접수 잠금 · 복면 공개: 기호 순 한 팀씩 공개 · 결과 발표: 준우승 → 성탄가왕 순서로 발표</p>
 </div>
 
@@ -192,6 +193,7 @@ function load(){ google.script.run.withSuccessHandler(function(d){ D=d; render()
 function render(){
   $('l-sheet').value=D.sheetUrl; $('title').value=D.title;
   $('klstate').innerHTML = D.keyLock ? '<b class="warn">잠김</b>' : '<b style="color:var(--green)">허용</b>';
+  $('sndstate').innerHTML = D.sound && D.sound.on===false ? '<b class="warn">꺼짐</b>' : D.sound ? '<b style="color:var(--green)">켜짐</b>' : '<span class="note" style="margin:0">콘솔 설정 따름</span>';
   $('phases').innerHTML=PH.map(function(p){ return '<button class="'+(D.phase===p[0]?'on':'')+'" onclick="phase(\''+p[0]+'\')">'+p[1]+'</button>'; }).join('');
   $('s-issued').textContent=D.issued; $('s-voted').textContent=D.voted; var base=Math.max(D.scanned||0,D.voted); $('s-scan').textContent=D.scanned||0; $('s-rate').textContent=(base?Math.round(D.voted/base*100):0)+'%';
   $('s-phase').textContent={PREP:'준비',READY:'대기',OPEN:'투표 중',CLOSED:'마감',REVEAL:'복면 공개',RESULT:'결과 발표'}[D.phase];
@@ -244,6 +246,7 @@ function adminDraw(mode){
   if (D.view==='LUCKY') draw();
   else google.script.run.withSuccessHandler(function(){ setTimeout(draw, 2500); }).withFailureHandler(fail).setView(BOOT.key,'LUCKY');
 }
+function setSound(v){ google.script.run.withSuccessHandler(function(){ msg(v?'콘솔 효과음을 켰습니다':'콘솔 효과음을 껐습니다'); load(); }).withFailureHandler(fail).setSound(BOOT.key, v); }
 function setKeyLock(v){ google.script.run.withSuccessHandler(function(){ msg(v?'콘솔 진행 단축키를 잠갔습니다':'콘솔 진행 단축키를 허용했습니다'); load(); }).withFailureHandler(fail).setKeyLock(BOOT.key, v); }
 var IMGPREV={};
 function tcol(){ return D.teams.filter(function(t){return t.active;}); }
