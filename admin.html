@@ -122,7 +122,8 @@ td.c input{text-align:center}
 <div class="card"><h2>🎁 행운권 추첨 <span><button onclick="toggleView()" id="vbtn">콘솔에 행운권 화면 열기</button></span></h2>
   <div class="row">
     <label>당첨 인원 <input type="number" id="lk-n" min="1" max="100" style="width:80px"></label>
-    <label>정체를 <input type="number" id="lk-min" min="1" max="20" style="width:64px"> 팀 이상 맞힌 투표자</label>
+    <label id="lk-minl">정체를 <input type="number" id="lk-min" min="1" max="20" style="width:64px"> 팀 이상 맞힌 투표자</label>
+    <label style="background:#fff4e5;border:1px solid #f0c27a;border-radius:8px;padding:6px 10px"><input type="checkbox" id="lk-all" onchange="$('lk-minl').style.opacity=this.checked?.4:1"> <b>정체 맞힘과 관계없이 투표자 전원 대상</b> (비상용)</label>
     <label>수령 장소 <input id="lk-place" style="width:180px;padding:8px;border:1px solid var(--line);border-radius:8px"></label>
     <button class="pri" onclick="saveLucky()">설정 저장</button>
   </div>
@@ -209,13 +210,13 @@ function render(){
 }
 function renderLucky(){
   var c=D.luckyCfg, l=D.lucky;
-  if (document.activeElement===null || ['lk-n','lk-min','lk-place'].indexOf(document.activeElement.id)<0){ $('lk-n').value=c.n; $('lk-min').value=c.min; $('lk-place').value=c.place; }
+  if (document.activeElement===null || ['lk-n','lk-min','lk-place','lk-all'].indexOf(document.activeElement.id)<0){ $('lk-n').value=c.n; $('lk-min').value=c.min; $('lk-place').value=c.place; $('lk-all').checked=!!c.all; $('lk-minl').style.opacity=c.all?.4:1; }
   $('vbtn').textContent = D.view==='LUCKY' ? '콘솔 행운권 화면 닫기' : '콘솔에 행운권 화면 열기';
-  var min = l ? l.min : c.min, elig=0, dist=[];
+  var min = l ? (Number(l.min)||0) : (c.all ? 0 : c.min), elig=0, dist=[];
   Object.keys(D.correctDist).sort(function(a,b){return b-a;}).forEach(function(k){ var n=D.correctDist[k]; dist.push(k+'팀 '+n+'명'); if(Number(k)>=min) elig+=n; });
   var nTeams=D.teams.filter(function(t){return t.active;}).length;
   $('lk-info').innerHTML='정답 입력된 팀 <b class="'+(D.answeredTeams<nTeams?'warn':'')+'">'+D.answeredTeams+' / '+nTeams+'</b>'+(D.answeredTeams<nTeams?' (정체 칸이 빈 팀은 정답 판정이 안 됩니다)':'')+
-    ' · 맞힌 팀 수 분포: '+(dist.join(', ')||'-')+' · <b>추첨 대상 '+elig+'명</b>';
+    ' · 맞힌 팀 수 분포: '+(dist.join(', ')||'-')+' · <b>추첨 대상 '+elig+'명</b>'+(min===0?' <b class="warn">(정체 맞힘과 관계없이 투표자 전원)</b>':'')+(elig===0&&!l?' <b class="warn">· 대상이 없으면 콘솔에 ‘아쉽네요. 추첨 대상이 없습니다.’가 나옵니다</b>':'')+(D.luckyEmpty&&!l?'<br><b class="warn">추첨 결과: 대상 0명으로 당첨자가 없었습니다.</b> 기준을 바꾸고 다시 추첨할 수 있습니다.':'');
   if (!l){ $('lk-list').innerHTML='<p class="note">아직 추첨하지 않았습니다.</p>'; return; }
   $('lk-list').innerHTML='<table class="wl"><tr><th>회차</th><th>투표번호</th><th>맞힌 팀 수</th><th>수령</th></tr>'+l.codes.map(function(x){
     return '<tr><td>'+x.r+'차</td><td><b style="font:700 17px monospace;letter-spacing:2px">'+esc(x.c)+'</b></td><td>'+x.k+'팀</td><td><input type="checkbox" '+(x.cl?'checked':'')+' onchange="claim(\''+x.c+'\',this.checked)"></td></tr>'; }).join('')+'</table>'+
@@ -240,10 +241,10 @@ function adminDraw(mode){
   if (['CLOSED','REVEAL','RESULT'].indexOf(D.phase)<0){ msg('투표를 마감한 뒤에 추첨할 수 있습니다'); return; }
   if (mode==='new' && D.lucky){ msg('이미 추첨했습니다 · 추가 추첨을 쓰세요'); return; }
   var nTeams=D.teams.filter(function(t){return t.active;}).length;
-  var q = mode==='new' ? '행운권 '+D.luckyCfg.n+'명을 추첨할까요?'+(D.answeredTeams<nTeams?'\n(정답이 입력되지 않은 팀이 '+(nTeams-D.answeredTeams)+'팀 있습니다)':'') : '정답자 중 1명을 추가로 뽑을까요?';
+  var q = mode==='new' ? '행운권 '+D.luckyCfg.n+'명을 추첨할까요?'+(D.luckyCfg.all?'\n(정체 맞힘과 관계없이 투표자 전원 대상)':'')+(D.answeredTeams<nTeams&&!D.luckyCfg.all?'\n(정답이 입력되지 않은 팀이 '+(nTeams-D.answeredTeams)+'팀 있습니다)':'') : '추첨 대상 중 1명을 추가로 뽑을까요?';
   if (!confirm(q)) return;
   msg('추첨 중…');
-  var draw=function(){ google.script.run.withSuccessHandler(function(r){ msg(r.already?'이미 추첨된 결과가 있습니다':(r.added.length+'명 당첨: '+r.added.join(', ')+(r.short?' (정답자 부족)':''))); load(); }).withFailureHandler(fail).drawLucky(BOOT.key, mode, 1); };
+  var draw=function(){ google.script.run.withSuccessHandler(function(r){ msg(r.empty?'추첨 대상이 없어 당첨자가 없습니다 (콘솔에 안내 표시)':r.already?'이미 추첨된 결과가 있습니다':(r.added.length+'명 당첨: '+r.added.join(', ')+(r.short?' (정답자 부족)':''))); load(); }).withFailureHandler(fail).drawLucky(BOOT.key, mode, 1); };
   if (D.view==='LUCKY') draw();
   else google.script.run.withSuccessHandler(function(){ setTimeout(draw, 2500); }).withFailureHandler(fail).setView(BOOT.key,'LUCKY');
 }
@@ -305,7 +306,7 @@ function upImg(inp, code, slot){
 }
 function viewImg(code, slot){ msg('불러오는 중…'); google.script.run.withSuccessHandler(function(r){ if(r){ IMGPREV[code+'_'+slot]=r.data; renderImgs(); } }).withFailureHandler(fail).getTeamImage(BOOT.key, code, slot); }
 function delImg(code, slot){ if(!confirm('이 이미지를 삭제할까요?')) return; google.script.run.withSuccessHandler(function(){ delete IMGPREV[code+'_'+slot]; msg('삭제했습니다'); load(); }).withFailureHandler(fail).deleteTeamImage(BOOT.key, code, slot); }
-function saveLucky(){ google.script.run.withSuccessHandler(function(){ msg('행운권 설정을 저장했습니다'); load(); }).withFailureHandler(fail).setLuckyConfig(BOOT.key,{n:$('lk-n').value,min:$('lk-min').value,place:$('lk-place').value}); }
+function saveLucky(){ google.script.run.withSuccessHandler(function(){ msg('행운권 설정을 저장했습니다'); load(); }).withFailureHandler(fail).setLuckyConfig(BOOT.key,{n:$('lk-n').value,min:$('lk-min').value,place:$('lk-place').value,all:$('lk-all').checked}); }
 function claim(c,v){ google.script.run.withSuccessHandler(function(){ msg(v?c+' 수령 확인':c+' 수령 취소'); load(); }).withFailureHandler(fail).setLuckyClaim(BOOT.key,c,v); }
 function resetLucky(){ if(!confirm('추첨 결과를 지울까요? (휴대폰 당첨 표시도 사라집니다)'))return; google.script.run.withSuccessHandler(function(){ msg('추첨 결과를 지웠습니다'); $('lk-rc').value=''; load(); }).withFailureHandler(fail).resetLucky(BOOT.key,$('lk-rc').value.trim()); }
 function toggleV(v){ google.script.run.withSuccessHandler(function(){ load(); }).withFailureHandler(fail).setView(BOOT.key, D.view===v?'':v); }

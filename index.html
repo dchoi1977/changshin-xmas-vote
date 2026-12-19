@@ -423,8 +423,9 @@ function fetchStatus(){
     if (m.win){ showWin(m.place); return; }
     var html='';
     if (m.correct!=null && m.answered) html += '🎭 내가 맞힌 정체: <b>'+m.correct+'팀</b> / '+m.answered+'팀<br>';
-    if (m.drawn) html += m.correct ? '🎁 이번 행운권에는 당첨되지 않았어요.<br>함께해 주셔서 감사합니다!' : '🎁 이번 행운권은 정체를 맞힌 분들께 돌아갔어요.<br>함께해 주셔서 감사합니다!';
-    else if (m.correct) html += '🎁 행운권 추첨 대상이에요! 곧 무대에서 추첨합니다.';
+    var elig = m.eligible!=null ? m.eligible : !!m.correct;
+    if (m.drawn) html += (elig || m.luckyAll) ? '🎁 이번 행운권에는 당첨되지 않았어요.<br>함께해 주셔서 감사합니다!' : '🎁 이번 행운권은 정체를 맞힌 분들께 돌아갔어요.<br>함께해 주셔서 감사합니다!';
+    else if (elig) html += '🎁 행운권 추첨 대상이에요! 곧 무대에서 추첨합니다.';
     if (html){ $('done-status').innerHTML=html; $('done-status').classList.remove('hide'); }
   }).myStatus(S.code);
 }

@@ -192,6 +192,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:2vw}
 .finfo .ans{margin-top:2vh;font-size:3.6vh;font-weight:800;min-height:9vh}
 .finfo .ans .q{color:var(--mute)}
 .finfo .ans .roll{color:var(--gold2);font-size:4.6vh;letter-spacing:.4vw;animation:blink .5s infinite}
+.sadpop{animation:sadpop .9s cubic-bezier(.2,1.4,.4,1) both}@keyframes sadpop{0%{transform:translateY(3vh) scale(.8);opacity:0}100%{transform:none;opacity:1}}
 .finfo .ans .a.long{font-size:4.2vh;padding:1.2vh 1.6vw}.finfo .ans .a.xlong{font-size:3.2vh}
 .finfo .ans .a{display:inline-block;color:#2b1c00;background:linear-gradient(180deg,var(--gold2),var(--gold));padding:1.2vh 2.4vw;border-radius:1.6vh;font-size:5.6vh;font-weight:900;animation:pop .7s cubic-bezier(.2,1.6,.4,1);box-shadow:0 0 8vh rgba(242,195,91,.7)}
 .finfo .ans small{display:block;font-size:2.4vh;color:var(--mute);margin-top:1.2vh}
@@ -701,7 +702,7 @@ function update(sc){
   } else if (sc==='REVEAL'){ renderReveal(false);
   } else if (sc==='RESULT'){ var rs=s.rstep||0; setLT(['개표 방송','준우승 발표','우승 발표'][rs], rs<2 ? '총 '+(s.valid||0)+'분의 투표로 2026 성탄가왕을 가립니다' : '2026 <b>성탄가왕</b> · 총 '+(s.valid||0)+'분의 투표로 선정');
     if (!RES.counting && rs!==RES.step && !busy) resultStep(rs, true);
-  } else if (sc==='LUCKY'){ renderLucky(); setLT('행운권 추첨', '정체를 맞힌 관객 중 추첨 · 당첨되면 <b>휴대폰에도 알림</b>이 떠요 · 🎁 '+esc((s.luckyCfg||{}).place||'무대 앞 지원석'));
+  } else if (sc==='LUCKY'){ renderLucky(); setLT('행운권 추첨', (s.luckyAll?'투표에 참여한 관객 중 추첨':'정체를 맞힌 관객 중 추첨')+' · 당첨되면 <b>휴대폰에도 알림</b>이 떠요 · 🎁 '+esc((s.luckyCfg||{}).place||'무대 앞 지원석'));
   } else if (sc==='INTRO'){ introSync();
   } else if (sc==='TITLE'){ setLT('ON AIR', '<b>2026 복면 성탄가왕</b> · 예수님의 생일 파티에 오신 여러분을 환영합니다');
   } else if (sc==='GUIDE'){ setLT('투표 안내', '휴대폰 카메라로 QR을 찍기만 하면 됩니다 · 어려우시면 <b>스탭</b>이 도와드려요');
@@ -1070,12 +1071,17 @@ function renderLucky(){
   if (LK.key===null) LK.key = (l && l.at > LOADED_AT - 15000) ? '' : k;
   if (k && k!==LK.key){ var prev=LK.key; LK.key=k; roll(l, prev); return; }
   if (!k) LK.key='';
-  var sig = k+'|'+s.eligible+'|'+(l?l.codes.map(function(x){return x.c+(x.cl?1:0);}).join(','):'');
+  var em=(!l && s.luckyEmpty)?s.luckyEmpty.at:0;
+  if (LK.empty===undefined) LK.empty = (em && em > LOADED_AT - 15000) ? 0 : em;
+  if (em && em!==LK.empty){ LK.empty=em; emptyRoll(); return; }
+  if (!em) LK.empty=0;
+  var sig = k+'|'+s.eligible+'|'+em+'|'+s.luckyAll+'|'+(l?l.codes.map(function(x){return x.c+(x.cl?1:0);}).join(','):'');
   if (sig===LK.shown) return; LK.shown=sig;
+  if (!l && em){ emptyShow(false); return; }
   if (!l){
-    var minTxt = cfg.min>1 ? '정체를 '+cfg.min+'팀 이상 맞힌' : '정체를 맞힌';
+    var minTxt = s.luckyAll ? '투표에 참여한' : (s.luckyMin||cfg.min)>1 ? '정체를 '+(s.luckyMin||cfg.min)+'팀 이상 맞힌' : '정체를 맞힌';
     $('lucky').innerHTML = '<div class="gift">🎁</div><h2>행운권 <b>추첨</b></h2>'+
-      (s.eligible>0 ? '<div class="lsub">'+minTxt+' 관객 <em>'+s.eligible+'</em>명 가운데 <em>'+Math.min(cfg.n,s.eligible)+'</em>명을 뽑습니다</div>' : '<div class="lsub">추첨 대상을 확인하고 있습니다</div>')+
+      (s.eligible>0 ? '<div class="lsub">'+minTxt+' 관객 <em>'+s.eligible+'</em>명 가운데 <em>'+Math.min(cfg.n,s.eligible)+'</em>명을 뽑습니다</div>' : '<div class="lsub">'+minTxt+' 관객 가운데 추첨합니다</div>')+
       '<div class="lhint">휴대폰의 투표 화면을 열어 두세요 · 당첨되면 휴대폰에도 알려 드려요</div>';
     return;
   }
@@ -1091,6 +1097,18 @@ function showWinners(l, newRoundOf){
     '<div class="lfoot">주보에 붙은 번호 라벨을 확인하세요 · 휴대폰에도 당첨 알림이 떠요<br>🎁 <b>'+esc((ST.luckyCfg||{}).place||'무대 앞 지원석')+'</b>에서 받아 가세요</div>';
   LK.shown = luckyKey(l)+'|'+ST.eligible+'|'+l.codes.map(function(x){return x.c+(x.cl?1:0);}).join(',');
   if (newRoundOf){ var m=Math.min(n,16); for(var i=0;i<m;i++) (function(i){ setTimeout(function(){ SFX.ding(1318.5+(i%5)*110); }, i*120); })(i); }
+}
+/* 추첨 대상 0명 */
+function emptyShow(anim){
+  $('lucky').innerHTML='<div class="gift'+(anim?' sadpop':'')+'" style="filter:grayscale(.6)">🎁</div><h2 class="'+(anim?'sadpop':'')+'">아쉽네요.<br><b>추첨 대상이 없습니다.</b></h2>'+
+    '<div class="lsub">'+(ST.luckyAll?'이번에는 투표에 참여한 관객이 없었어요':'이번에는 정체를 맞힌 관객이 없었어요')+'</div><div class="lhint">함께해 주셔서 감사합니다 · 다음 기회에 꼭 만나요!</div>';
+}
+function emptyRoll(){
+  LK.rolling=true;
+  $('lucky').innerHTML='<div class="gift" style="font-size:10vh">🎁</div><h2>행운권 <b>추첨 중</b><span class="dots"><span>.</span><span>.</span><span>.</span></span></h2><div class="slot" id="slot">-----</div>';
+  document.body.classList.add('fast'); SFX.riser(2.4);
+  var n=0, iv=setInterval(function(){ var sl=$('slot'); if(sl) sl.textContent=['-----','?????','- - -','·····'][n++%4]; SFX.tick(.06); }, 140);
+  setTimeout(function(){ clearInterval(iv); document.body.classList.remove('fast'); LK.rolling=false; SFX.buzzer&&SFX.buzzer(); emptyShow(true); }, 2600);
 }
 function roll(l, prevKey){
   LK.rolling=true;
@@ -1115,14 +1133,14 @@ function luckyDraw(mode){
   if (!ST || SCENE!=='LUCKY' || LK.drawing || LK.rolling) return;
   if (locked()) return;
   if (mode==='new' && ST.lucky){ toast('이미 추첨했습니다 · 추가 추첨은 + 키'); return; }
-  if (mode==='add' && !confirm('정답자 중 1명을 추가로 뽑을까요? (당첨자가 자리에 없을 때)')) return;
-  if (mode==='new' && !ST.eligible){ toast('추첨 대상이 없습니다 · 관리자 화면에서 정답 등록을 확인하세요'); return; }
-  if (mode==='new' && ST.answeredTeams<ST.teamCount && !confirm('정답(정체)이 입력되지 않은 팀이 있습니다 ('+ST.answeredTeams+'/'+ST.teamCount+'팀). 그래도 추첨할까요?')) return;
+  if (mode==='add' && !confirm('추첨 대상 중 1명을 추가로 뽑을까요? (당첨자가 자리에 없을 때)')) return;
+  if (mode==='new' && !ST.luckyAll && ST.answeredTeams<ST.teamCount && !confirm('정답(정체)이 입력되지 않은 팀이 있습니다 ('+ST.answeredTeams+'/'+ST.teamCount+'팀). 그래도 추첨할까요?')) return;
   LK.drawing=true; toast('추첨 중…');
   google.script.run.withSuccessHandler(function(r){
     LK.drawing=false;
     if (r.already){ toast('이미 추첨된 결과를 표시합니다'); }
-    if (r.short) toast('정답자가 부족해 '+r.added.length+'명만 뽑았습니다');
+    if (r.empty){ ST.lucky=null; ST.luckyEmpty=r.luckyEmpty; LK.shown=''; renderLucky(); return; }
+    if (r.short) toast('추첨 대상이 부족해 '+r.added.length+'명만 뽑았습니다');
     ST.lucky=r.lucky; LK.shown=''; renderLucky();
   }).withFailureHandler(function(e){ LK.drawing=false; toast('추첨 실패: '+e.message); }).drawLucky(BOOT.key, mode, 1);
 }
